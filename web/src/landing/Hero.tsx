@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { REPO_URL } from '../config'
+import { useMedia } from '../hooks'
 import { createSignal } from './signal/field'
 
 /**
@@ -11,35 +12,70 @@ export function Hero() {
   const heroRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
+  const reduce = useMedia('(prefers-reduced-motion: reduce)')
+
   useEffect(() => {
     const el = heroRef.current
     const cv = canvasRef.current
     if (!el || !cv) return
     const signal = createSignal(cv, el)
     let alive = true
+    let ready = false
+    let onScreen = true
     let raf = 0
     let ro: ResizeObserver | undefined
 
+    // The loop runs only while the hero is on screen, the tab is visible and motion is welcome.
+    const running = () => alive && ready && onScreen && !document.hidden && !reduce
     const tick = (now: number) => {
       signal.frame(now)
-      raf = requestAnimationFrame(tick)
+      raf = running() ? requestAnimationFrame(tick) : 0
     }
+    const start = () => {
+      if (!raf && running()) raf = requestAnimationFrame(tick)
+    }
+    const stop = () => {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        onScreen = e.isIntersecting
+        if (onScreen) start()
+        else stop()
+      },
+      { threshold: 0.02 },
+    )
+    io.observe(el)
+    const onVisibility = () => (document.hidden ? stop() : start())
+    document.addEventListener('visibilitychange', onVisibility)
 
     // Sample the wordmark only once Sora has loaded, or the fallback font gets sampled.
-    void document.fonts.ready.then(() => {
+    // fonts.ready alone can resolve before a face is even requested, so ask for both canvas faces.
+    const fonts = Promise.all([document.fonts.load('800 64px Sora'), document.fonts.load('700 12px "JetBrains Mono"')])
+      .catch(() => undefined)
+      .then(() => document.fonts.ready)
+    void fonts.then(() => {
       if (!alive) return
-      ro = new ResizeObserver(() => signal.build()) // fires once on observe, then on every resize
+      // Fires once on observe, then on every resize. Reduced motion: draw the settled wordmark.
+      ro = new ResizeObserver(() => {
+        signal.build()
+        if (reduce) signal.still()
+      })
       ro.observe(cv)
-      raf = requestAnimationFrame(tick)
+      ready = true
+      start()
     })
 
     return () => {
       alive = false
-      cancelAnimationFrame(raf)
+      stop()
+      io.disconnect()
       ro?.disconnect()
+      document.removeEventListener('visibilitychange', onVisibility)
       signal.dispose()
     }
-  }, [])
+  }, [reduce])
 
   return (
     <>
