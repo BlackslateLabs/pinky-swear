@@ -10,6 +10,8 @@
 # Every "refused" step is sent as a real transaction with a fixed gas limit, so it lands on chain as a
 # FAILED tx; the runbook checks the local revert reason first and stops if a refusal would succeed.
 # Keys come from the env file and are never printed.
+# Against a live RPC every step's transactions are recorded into deployments/ (script/record-txs.mjs,
+# which re-checks each hash on Base Sepolia first). Fork runs are never recorded. RECORD=0 turns it off.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RPC:?set RPC}"
@@ -41,6 +43,15 @@ mkdir -p "$OUT"
 LOG=$OUT/steps.log
 say() { echo "$*" | tee -a "$LOG"; }
 
+if [ -z "${RECORD:-}" ]; then
+  case "$RPC" in *127.0.0.1* | *localhost*) RECORD=0 ;; *) RECORD=1 ;; esac
+fi
+# record <record-txs.mjs args> : write a live step's txs into deployments/; a failure warns, never stops the run
+record() {
+  [ "$RECORD" = 1 ] || return 0
+  node script/record-txs.mjs "$@" 2>&1 | tee -a "$LOG" || say "WARNING: not recorded; rerun script/record-txs.mjs $* by hand"
+}
+
 # step <name> <sig> [args...]  : broadcast one Gate3.s.sol step; stop unless every tx succeeded
 step() {
   local name=$1
@@ -61,6 +72,7 @@ for t in b["transactions"]:
     fn = t.get("function") or "?"
     print(f"{sys.argv[2]}: tx {t['hash']} status {st.get(t['hash'])} {t.get('contractName') or ''} {fn}")
 EOF
+  record --broadcast "broadcast/Gate3.s.sol/84532/${1%%(*}-latest.json" --step "$name"
 }
 
 # calldata <name> <sig> [args...] : run a calldata step, echo the controller calldata, keep revert data
@@ -104,6 +116,7 @@ st = r.get("status")
 print(f"{sys.argv[2]}: tx {r['transactionHash']} status {st} (0x0 = refused on chain)")
 sys.exit(0 if st in ("0x0", 0, "0") else 1)
 EOF
+  record --expect reverted "gate3.$name" "$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['transactionHash'])" "$OUT/$name.json")"
 }
 
 if [ "$PHASE" = today ]; then
