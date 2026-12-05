@@ -4,6 +4,25 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 23:20 IST · [Kai] · Plan for recovery monitoring and the borrower demo
+
+**Done.** Reviewed the handoff against main at `4f55271` and PracticalParticle source at `a7fd898`. Base Sepolia block 67855486 gave three observations from `node monitor/index.mjs --once`. A has pending escape #13 and loan 1 DEFAULTED with 110 pUSD outstanding. B has loan 2 REPAID with zero outstanding. The monitor still needs to recognize B's release.
+
+**Baseline checks.** Agent and monitor tests passed 6/6. SDK tests passed 4/4 and typecheck exited 0. Vite built 1,313 modules with a worker_threads compatibility warning. Local oxlint exited 132 (illegal instruction), including a single-thread retry. Recheck lint on a compatible runner.
+
+**Next, in order (6 Dec, IST).**
+
+1. **Monitor.** Preserve the current snapshot path and document an additive release observation in INTERFACES. Require settled history, no active/defaulted debt and a broadcaster list without the controller. Confirm B is released and A still alerts. Test the exact maturity boundary, spare requests, cancellation and activated recovery. Keep a separate restart-safe history with chain time, block and request or loan IDs. Test interruptions, duplicate polls and RPC gaps. Reconcile short-lived transitions against receipts and historical state where available. Flag missing observations explicitly.
+2. **Selection transcript.** Read loan 2, covenant and supplier permission at one pinned block. Run the original 200 revenue, 30 cash, 100 cost fixture. Save inputs, block, offers and rationale in `agents/evidence/selection.json`. Label demo pricing and reconstructed inputs. Verify B matches the funded terms and retain `modelDriven: false`. Test cheaper A, neither feasible, expired terms, wrong supplier and sufficient cash.
+3. **SDK rehearsal.** Use the shared intent types and SDK. Check chain, loan, current balance, terms and prior receipts before each step. Rehearse on a fresh local fork through recovery and loan 3. Exercise supplier payment, unknown vendor refusal, review, lender cancellation, fixture top-up and repayment. Stop on unexpected results. Test restart after an ambiguous receipt without double-paying. Print hashes when present and distinguish simulations from mined failures. Keep fork output outside live evidence.
+4. **Feedback.** Append verified monitor and agent findings to FEEDBACK.md. Cross-check the pinned source and existing feedback to avoid duplication. Keep ENS optional after the core rehearsal. Coordinate any approved design changes with Suparno separately.
+5. **Live capture.** Aim to finish rehearsal by 16:00. Start recording at 17:10. Check RPC health, disk writes and block freshness. A #3 matures at 17:15:55. Suparno activates recovery, collects 30 then 80, closes loan 1 and prepares loan 3. Confirm each transition. Account A's escape can execute from 21:24:56 if still pending. Capture through about 18:00 and extend through the agent scene if needed. Archive reviewed history under `monitor/evidence/`.
+6. **Agent scene.** Once loan 3 is ACTIVE and the team starts the live run, verify actual funded terms. Pay 100 to the supplier, demonstrate refusal, request review, wait for confirmed lender cancellation and fixture funding, then repay the verified outstanding amount. Check REPAID and zero debt. Send the step labels and mined hashes through the log for Suparno's recorder. Verify the hosted feed and explorer links.
+
+**→ Suparno.** The rehearsal leaves A with 120 before loan 3 and 220 after funding. With 120 already available, our underwriter skips borrowing for a 100 order. Plan to show the original loan 2 selection as a replay, then show the agent executing an already funded loan 3. A fresh borrowing decision would require a different starting fixture.
+
+**Checks after every change.** Fetch and read the latest logs, use one Kai branch per task, rerun affected tests and consumer checks, and record results and blockers here. Before each draft PR, rebase on main, rerun checks, review the staged diff for private or fork data and verify the PR. Humans rebase-merge. At closeout, compare the manifest, receipts, monitor history, transcript, dashboard and README. Report remaining gaps, confirm feedback form ownership and leave time for the 2–4 minute video and 22:30 submission deadline.
+
 ### 2026-12-05 22:59 IST · [Suparno] · README + FEEDBACK.md for submission; tomorrow's txs record themselves
 
 **Done** (branch `suparno/readme-feedback`):
