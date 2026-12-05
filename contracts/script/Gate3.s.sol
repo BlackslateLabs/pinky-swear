@@ -175,6 +175,33 @@ contract Gate3 is Script {
         }
     }
 
+    /// Cooperative release after settlement: relay the owner's signed approval of the STORED
+    /// broadcaster-update record (made by escapeRequest) through the controller. The controller only
+    /// relays governance when the account has no ACTIVE or DEFAULTED loan.
+    function release(address account, uint256 reqId) external {
+        BasicAccount acct = BasicAccount(payable(account));
+        require(facility.activeLoanOf(account) == 0, "account still has a loan");
+        address owner = vm.envAddress("OWNER_ADDRESS");
+        vm.startPrank(vm.envAddress("LENDER_ADDRESS")); // role-gated reads
+        EngineBlox.MetaTxParams memory p = acct.createMetaTxParams(
+            account,
+            ISecureOwnable.updateBroadcasterApprovalWithMetaTx.selector,
+            EngineBlox.TxAction.SIGN_META_APPROVE,
+            META_DEADLINE_SEC,
+            0,
+            owner
+        );
+        EngineBlox.MetaTransaction memory m = acct.generateUnsignedMetaTransactionForExisting(reqId, p);
+        vm.stopPrank();
+        m.signature = _sig(vm.envUint("OWNER_PRIVATE_KEY"), m.message);
+        vm.startBroadcast(vm.envUint("DEPLOYER_PRIVATE_KEY"));
+        controller.relayGovernance(account, m);
+        vm.stopBroadcast();
+        address[] memory b = acct.getBroadcasters();
+        require(b.length == 1 && b[0] == vm.envAddress("SETUP_BROADCASTER_ADDRESS"), "release did not take effect");
+        console2.log("released: sole broadcaster is now", b[0]);
+    }
+
     function markEscape(uint256 loanId, uint256 bloxTxId) external {
         vm.startBroadcast(vm.envUint("DEPLOYER_PRIVATE_KEY"));
         facility.markEscape(loanId, bloxTxId);
