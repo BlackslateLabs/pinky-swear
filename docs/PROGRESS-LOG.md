@@ -4,6 +4,30 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 17:59 IST · [Suparno] · Gate 2 contracts + fork tests on the live accounts (PR, not deployed)
+
+**Done** (branch `suparno/credit-core`, sub-agent work; **nothing sent live**):
+- **New contracts:**
+  - `TestToken` (pUSD, 6 decimals, test token);
+  - `CreditFacility`;
+  - `Controller`;
+  - `IPinky.sol`, which implements `docs/INTERFACES.md` §1 as written.
+- **`script/Gate2.s.sol`** deploys these and *adopts* the controller on the existing Gate-1 accounts. It:
+  - adds the operator role and payment grants;
+  - sets a one-time `approve(facility, max)`, then removes the approve grants;
+  - makes the controller the sole broadcaster.
+
+  The pending recovery requests are left alone.
+- **ABIs** are in `deployments/abi/{TestToken,CreditFacility,Controller,RecoverySwitch}.json`.
+- **Fork tests** (not live evidence: they use a Base Sepolia fork and warped time):
+  - They run against the **live accounts A and B** with the real role keys.
+  - Result: `Ran 2 test suites in 347.39s: 28 tests passed, 0 failed, 0 skipped` (Gate1 5/5, Gate2 23/23).
+  - Covered: adoption on A and B; the pending recovery request is still approvable after adoption; the borrower side can't cancel it; the origination refusals (a 2nd broadcaster is pending, an unrestricted grant, the wrong recovery request, due date before maturity, a duplicate); a routine payment through a permissionless relay; refusals for wrong recipient, over cap and breaking the reserve; tampering and replay; direct transfers that bypass the controller; sensitive payments going PENDING→CANCELLED by the lender and approved by the lender, with the reserve re-checked; fast broadcaster replacement refused and direct early replacement rejected; escape → default → mature recovery → collection capped at the balance, then at the debt, then nothing; overdue → collection with repayment credited once; repay → cooperative release.
+
+**Next:** Suparno reviews the PR. After merge, run the live Gate2 command (see `contracts/README.md`), then fund the accounts and the lender.
+
+**→ Kai:** ABIs are ready in `deployments/abi/`. Addresses stay `null` until the live Gate2 run. The read surface matches `docs/INTERFACES.md` §1; the facility and controller only *add* functions.
+
 ### 2026-12-05 17:45 IST · [Suparno] · New team process, handoff to Kai, spare recovery clocks
 
 **Done:**
