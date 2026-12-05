@@ -37,6 +37,37 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 **→ Kai:** `deployments/base-sepolia.json` is now **live**: Controller, CreditFacility and TestToken addresses are filled in, and the ABIs are in `deployments/abi/`. Point `agents/` and `monitor/` at these addresses.
 
+### 2026-12-05 18:10 IST · [Suparno] · web/: landing story + #live status page (branch `suparno/web`)
+
+**Done:**
+- **Landing page (`#`)** is a React port of the approved `web/design-reference/the-swear.html`. It keeps the same scene, scroll timing, thread, 10-out / 11-back money dots, owe counter, captions and footer.
+  - The footer's "See a live account" now opens `#live` instead of a hardcoded address.
+  - All hand geometry is isolated in `web/src/landing/hands.ts` (path strings, pinky pivots, thread anchors, layout), so the hand redraw in progress drops in without touching the animation code.
+  - Narrow screens get a tighter crop. The animation loop pauses off-screen. `prefers-reduced-motion` is respected.
+- **Live page (`#live`)** shows real Base Sepolia state only, read with viem from `https://sepolia.base.org`:
+  - Accounts A and B: each recovery request's on-chain status, release time and live countdown (with a progress thread across the 24h lock); the spare requests; relayer, owner and recovery; the time lock; pending ids; and whether it is an official factory clone.
+  - Each request is cross-checked against the deployments file (target, `activate(loanId)`). An escape attempt (a pending `BROADCASTER_UPDATE` / `OWNERSHIP_TRANSFER`) is flagged.
+  - Loans 1–5: `RecoverySwitch.activatedAt` (all off right now). Facility state and outstanding come from the `docs/INTERFACES.md` read surface, which stays idle while `CreditFacility` is `null`.
+  - Contracts: `null` entries show as "not deployed yet". Roles. Every tx hash links to Basescan with its receipt status. All 15 Base hashes read back as `success`; the bridge deposit is labelled Sepolia L1.
+  - Gated getters are `eth_call`ed with `from` = lender (per `accessControl.note`). No keys and no transactions.
+  - The public RPC caps at about 25 calls/s, so reads are batched, kept to about 20 per poll, staggered, and retried after more than 1s.
+  - The payment "traffic" view is an empty, honest slot (`web/src/live/Traffic.tsx`) until there's real controller data.
+- **Old scaffold:** kept the toolchain, the deployments-JSON config approach, the lender-as-reader pattern and the `getTransaction` decoding. Replaced the stock Vite template page and CSS, the unused UI kit and the guessed op-name tables.
+- **Checks** (`web/`):
+  - `npm run build`: `tsc -b && vite build` passed, `✓ 1306 modules transformed`, `index` 252.15 kB (gzip 81.91 kB), lazy `Live` chunk 338.54 kB (gzip 91.76 kB).
+  - `npm run lint` (oxlint): exit 0, no warnings.
+- **Rendering:** checked in headless Chrome through DevTools at 360×740 and 1280×900.
+  - No horizontal scroll on either page at 360px (`scrollWidth` = `clientWidth`).
+  - Captions and the owe counter step correctly through the scroll (e.g. "lent $44" at 45%, "owes $110" at 62%).
+  - `#live` loads its data without RPC errors at both widths.
+
+**Next:** Swap in the new hand art when it lands. Show controller adoption and facility state once `deployments/base-sepolia.json` has those addresses.
+
+**Blocked / needs:** nothing.
+
+**→ Kai:** `web/` only reads `deployments/base-sepolia.json`. If the monitor ends up serving `MonitorEvent[]`, say where in the log and the live page can show it.
+
+
 ### 2026-12-05 17:59 IST · [Suparno] · Gate 2 contracts + fork tests on the live accounts (PR, not deployed)
 
 **Done** (branch `suparno/credit-core`, sub-agent work; **nothing sent live**):
