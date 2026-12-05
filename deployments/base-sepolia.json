@@ -146,7 +146,12 @@
     "gate2_accountB_lockApproveWhitelist": "0xe0bd2adf30caeb93b86944c274cf206f0e45336efea6ff6b8f3ca9421c097212",
     "gate2_accountB_broadcasterUpdateRequest": "0x4a466445a866e285cf6c9025a8138d2aef5be61d042aed869032868e69c5b33f",
     "gate2_accountA_broadcasterUpdateApproval": "0x59f8c2f04f9f74d8bf20bedcd0d723bf163b694479c1e20721be9bdb41db487f",
-    "gate2_accountB_broadcasterUpdateApproval": "0x2210568e943441d94f14bcc8dbdeaf80908b12cb786790c996937c9bbb537e30"
+    "gate2_accountB_broadcasterUpdateApproval": "0x2210568e943441d94f14bcc8dbdeaf80908b12cb786790c996937c9bbb537e30",
+    "fund_mintLender_1000pUSD": "0x1db399e4f19fa9c2d8f8fb0945a94136ad0824df1e76fcb525c814a8c2c6001a",
+    "fund_mintAccountA_30pUSD": "0x0e48a7310d6c22b24fc936477994a4793bf851ee7fe80b3d07e119b9dd88d608",
+    "fund_mintAccountB_30pUSD": "0xcfd656ba08ce0957d4d174e2b53e9bcd05803efb9c21a159668f704c0c1ae1cd",
+    "fund_lenderApproveFacility_max": "0xdbf3224543dd14c07dcdb354d3f2e9e922dbf9e2dc736c664bf5259a02722b2b",
+    "fund_borrowerSignerEth_0.0005": "0xbdab1ab5c07ff02920f61e9d4269dfeae818e63150c8f734f4ea838868d9bef2"
   },
   "testToken": {
     "name": "Pinky Test USD",
@@ -154,5 +159,13 @@
     "decimals": 6,
     "minter": "roles.deployer",
     "note": "TEST TOKEN, no value"
+  },
+  "fundingAfterGate2": {
+    "note": "Self-minted TEST TOKEN fixtures, not revenue. Verified 5 Dec 20:44 IST.",
+    "lender_pUSD": "1000.000000",
+    "accountA_pUSD": "30.000000 (starting equity fixture)",
+    "accountB_pUSD": "30.000000 (starting equity fixture)",
+    "lenderAllowanceToFacility": "max (uint256)",
+    "borrowerSigner_ETH": "0.0005"
   }
 }
