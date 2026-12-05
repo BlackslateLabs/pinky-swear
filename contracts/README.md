@@ -44,11 +44,26 @@ forge test --match-path test/Gate2.fork.t.sol  # ~6 min: every test re-forks + r
 
 ## Gate 2 live adoption (Suparno only; sends real transactions)
 
+Two invocations. The owner's approval of the broadcaster swap must sign the **mined** request
+record (its `releaseTime` comes from the request's block), so it can't be built in the same run.
+
 ```bash
 cd contracts
 set -a; source ../.env; set +a
-SWITCH=0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A ACCOUNTS=0x6ed239A73eb39b294Fc3f1d4CE40E26945538F36,0xbE4Ca2CFB1006c291FE21eF3c9B44852E6E425F5 forge script script/Gate2.s.sol:Gate2 --rpc-url "$BASE_SEPOLIA_RPC_URL" --broadcast --slow
+export SWITCH=0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A
+export ACCOUNTS=0x6ed239A73eb39b294Fc3f1d4CE40E26945538F36,0xbE4Ca2CFB1006c291FE21eF3c9B44852E6E425F5
+
+# 1. deploy + configure accounts + REQUEST broadcaster update (simulate first: drop --broadcast)
+forge script script/Gate2.s.sol:Gate2 --sig "run()" --rpc-url "$BASE_SEPOLIA_RPC_URL" --broadcast --slow
+
+# check: each account has exactly one pending BROADCASTER_UPDATE (setup -> controller)
+
+# 2. approve it from the stored record (simulate first: drop --broadcast)
+export CONTROLLER=<Controller address printed by step 1>
+forge script script/Gate2.s.sol:Gate2 --sig "finish()" --rpc-url "$BASE_SEPOLIA_RPC_URL" --broadcast --slow
 ```
+
+Until step 2 lands, origination is refused (`ConflictingPending`), which is the safe failure mode.
 
 ABIs for the `sdk/`, `web/`, `agents/` and `monitor/`: `../deployments/abi/<Contract>.json` (regenerate with `node script/export-abis.mjs` after `forge build`).
 
