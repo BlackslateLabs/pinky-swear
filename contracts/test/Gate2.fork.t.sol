@@ -73,6 +73,16 @@ contract Gate2ForkTest is Test {
         d = gate.deploy(k, SW);
         gate.adopt(k, d, A);
 
+        // Deterministic clock: the earliest moment loans on A (tx 3) and B (tx 3) may be originated,
+        // i.e. recovery matures exactly RECOVERY_MARGIN before an escape started now could complete.
+        // (Live, that is 5 Dec ~18:17 IST; before it, origination is correctly refused.)
+        vm.startPrank(lender);
+        uint256 relB = BasicAccount(payable(B)).getTransaction(B_LOAN2_RECOVERY_TX).releaseTime;
+        uint256 t = BasicAccount(payable(A)).getTimeLockPeriodSec();
+        vm.stopPrank();
+        uint256 earliest = relB + d.controller.RECOVERY_MARGIN() - t;
+        if (block.timestamp < earliest) vm.warp(earliest);
+
         // fixtures: $30 starting equity in the business, lender capital
         vm.startPrank(deployer);
         d.token.mint(A, 30 * USD);
@@ -276,6 +286,30 @@ contract Gate2ForkTest is Test {
         vm.expectRevert(); // due before the recovery request matures
         d.facility.originate(early);
         vm.stopPrank();
+    }
+
+    function test_Originate_RecoveryMustMatureBeforeEscapeCouldComplete() public {
+        uint256 rel = _releaseA();
+        vm.prank(lender);
+        uint256 t = BasicAccount(payable(A)).getTimeLockPeriodSec();
+        assertEq(t, 1 days);
+        uint256 margin = d.controller.RECOVERY_MARGIN();
+        uint256 boundary = rel + margin - t; // first second at which rel <= now + T - margin
+        CreditFacility.OriginateParams memory p = _params(1, A, A_LOAN1_RECOVERY_TX, uint64(rel + 1 hours));
+
+        // one second too early: an escape requested now would complete less than `margin` after recovery matures
+        vm.warp(boundary - 1);
+        vm.prank(lender);
+        vm.expectRevert(
+            abi.encodeWithSelector(Controller.RecoveryMaturesAfterEscape.selector, A_LOAN1_RECOVERY_TX, rel, rel - 1)
+        );
+        d.facility.originate(p);
+
+        // exactly at the bound: accepted
+        vm.warp(boundary);
+        vm.prank(lender);
+        d.facility.originate(p);
+        assertEq(uint8(d.facility.loan(1).state), uint8(IPinkyFacility.LoanState.ACTIVE));
     }
 
     function test_Originate_OnlyLender_NoDuplicate() public {

@@ -44,6 +44,9 @@ contract Controller is IPinkyController, ReentrancyGuard {
     bytes32 internal constant OWNERSHIP_TRANSFER_OP = keccak256("OWNERSHIP_TRANSFER");
     bytes32 public constant OPERATOR_ROLE = keccak256("PINKY_OPERATOR");
     bytes32 public constant CREDITOR_ROLE = keccak256("PINKY_CREDITOR");
+    /// @notice Time the lender keeps between recovery maturing and the earliest moment an
+    ///         escape request made at origination could complete (to approve + collect).
+    uint256 public constant RECOVERY_MARGIN = 1 hours;
 
     // TxAction bits
     uint16 internal constant TD_REQUEST = 1 << 0;
@@ -60,6 +63,7 @@ contract Controller is IPinkyController, ReentrancyGuard {
     address public immutable lender;
 
     error WrongLoanState(uint256 loanId);
+    error RecoveryMaturesAfterEscape(uint256 bloxTxId, uint256 releaseTime, uint256 latestAllowed);
     error BadMetaTx(string what);
     error RecipientNotAllowed(address recipient);
     error OverRoutineCap(uint256 amount, uint256 cap);
@@ -260,6 +264,11 @@ contract Controller is IPinkyController, ReentrancyGuard {
             revert BadRecoveryRequest(recoveryTxId, "status");
         }
         if (rec.releaseTime > dueTime) revert BadRecoveryRequest(recoveryTxId, "matures after due");
+        // An escape request (broadcaster swap / ownership transfer) made right now completes after
+        // the account's own timelock T. Recovery must mature at least RECOVERY_MARGIN before that,
+        // or the borrower could leave with the funds before the lender can collect.
+        uint256 latest = block.timestamp + acct.getTimeLockPeriodSec() - RECOVERY_MARGIN;
+        if (rec.releaseTime > latest) revert RecoveryMaturesAfterEscape(recoveryTxId, rec.releaseTime, latest);
 
         // 3. no conflicting pending operations (only recovery activations may be pending)
         uint256[] memory pending = acct.getPendingTransactions();

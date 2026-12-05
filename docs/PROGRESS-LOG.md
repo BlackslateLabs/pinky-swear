@@ -21,8 +21,12 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 - **ABIs** are in `deployments/abi/{TestToken,CreditFacility,Controller,RecoverySwitch}.json`.
 - **Fork tests** (not live evidence: they use a Base Sepolia fork and warped time):
   - They run against the **live accounts A and B** with the real role keys.
-  - Result: `Ran 2 test suites in 347.39s: 28 tests passed, 0 failed, 0 skipped` (Gate1 5/5, Gate2 23/23).
+  - Result: `Ran 2 test suites in 389.99s (396.59s CPU time): 29 tests passed, 0 failed, 0 skipped (29 total tests)` (Gate1 5/5, Gate2 24/24).
   - Covered: adoption on A and B; the pending recovery request is still approvable after adoption; the borrower side can't cancel it; the origination refusals (a 2nd broadcaster is pending, an unrestricted grant, the wrong recovery request, due date before maturity, a duplicate); a routine payment through a permissionless relay; refusals for wrong recipient, over cap and breaking the reserve; tampering and replay; direct transfers that bypass the controller; sensitive payments going PENDING→CANCELLED by the lender and approved by the lender, with the reserve re-checked; fast broadcaster replacement refused and direct early replacement rejected; escape → default → mature recovery → collection capped at the balance, then at the debt, then nothing; overdue → collection with repayment credited once; repay → cooperative release.
+
+- **Review fix (escape vs recovery race):** origination now also requires `recovery releaseTime <= now + account timelock (1 day) - 1h` (`RecoveryMaturesAfterEscape`). Otherwise an escape requested at origination could complete before the lender can collect.
+  - Fork test: refused 1 s before the bound, accepted exactly at it.
+  - **Live consequence:** the earliest live origination is loan 1 (A) from **5 Dec 18:15:55 IST** and loan 2 (B) from **18:17:36 IST**. Rehearsal loans 3/4/5 are allowed from about 18:28 IST.
 
 **Next:** Suparno reviews the PR. After merge, run the live Gate2 command (see `contracts/README.md`), then fund the accounts and the lender.
 
