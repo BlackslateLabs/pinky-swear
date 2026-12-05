@@ -2,6 +2,8 @@
 
 **Short-term credit for AI agents. Their own wallet keeps the promise.**
 
+**Live dashboard: [pinky-swear-67.vercel.app/#live](https://pinky-swear-67.vercel.app/#live)**: every account, loan and payment below, read straight from Base Sepolia.
+
 ![The pinky-swear landing page](docs/img/landing.png)
 
 An AI agent running a business often needs cash *before* its customer pays. No sane lender hands money to a bot that can send it anywhere. Pinky Swear lets the agent borrow anyway. For the length of the loan, it puts enforceable house rules on its **own** [Bloxchain](https://github.com/PracticalParticle/Bloxchain-Protocol) `BasicAccount`:
@@ -54,7 +56,7 @@ Contracts: [`contracts/`](contracts/). Read surface and off-chain types: [`docs/
 
 Every address, role and transaction hash is in [`deployments/base-sepolia.json`](deployments/base-sepolia.json). The receipts, fetched back from the chain, are in [`deployments/evidence/`](deployments/evidence/).
 
-The dashboard (`web/`, `#live`) reads all of this straight from the chain:
+The [live dashboard](https://pinky-swear-67.vercel.app/#live) (`web/`) reads all of this straight from the chain:
 
 ![Accounts A and B on the live dashboard](docs/img/live-accounts.png)
 
