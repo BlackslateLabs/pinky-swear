@@ -27,5 +27,29 @@ Fork tests warp time. They are fork evidence, never live elapsed-time evidence.
 | `src/RecoverySwitch.sol` | Immutable latch. The borrower's account flips it for itself by executing the pre-queued, 1-day time-locked request. One precondition for default collection; never the only one. |
 | `script/Gate1.s.sol` | Configures a freshly minted official BasicAccount and queues the protected recovery request. |
 | `test/Gate1.fork.t.sol` | Who can and cannot approve/cancel that request, before and after release. |
+| `src/interfaces/IPinky.sol` | `IPinkyFacility` / `IPinkyController`: the read surface frozen in `docs/INTERFACES.md` §1. |
+| `src/TestToken.sol` | "Pinky Test USD" (pUSD), 6 decimals, plain OZ ERC-20. **Test token, no value.** Only the deployer can mint. |
+| `src/CreditFacility.sol` | Loans: originate (after the controller verifies the account), repay, objective default (`markOverdue`, `markEscape`), capped `collect`. |
+| `src/Controller.sol` | The account's **sole broadcaster**. Relays borrower-signed routine payments that meet the covenant, lender-signed approvals of sensitive payments, and owner governance only when no loan is active. |
+| `script/Gate2.s.sol` | Deploys token + facility + controller, then adopts the controller on existing Gate-1 accounts without touching their pending recovery requests. |
+| `test/Gate2.fork.t.sol` | Runs Gate2 against the **live** accounts A and B on a fork with the real role keys, then attacks it. |
+
+## Gate 2 fork tests (need the real role keys)
+
+```bash
+cd contracts
+set -a; source ../.env; set +a                 # role keys are read at runtime only
+forge test --match-path test/Gate2.fork.t.sol  # ~6 min: every test re-forks + re-adopts
+```
+
+## Gate 2 live adoption (Suparno only; sends real transactions)
+
+```bash
+cd contracts
+set -a; source ../.env; set +a
+SWITCH=0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A ACCOUNTS=0x6ed239A73eb39b294Fc3f1d4CE40E26945538F36,0xbE4Ca2CFB1006c291FE21eF3c9B44852E6E425F5 forge script script/Gate2.s.sol:Gate2 --rpc-url "$BASE_SEPOLIA_RPC_URL" --broadcast --slow
+```
+
+ABIs for the `sdk/`, `web/`, `agents/` and `monitor/`: `../deployments/abi/<Contract>.json` (regenerate with `node script/export-abis.mjs` after `forge build`).
 
 Live addresses and tx hashes: [`../deployments/base-sepolia.json`](../deployments/base-sepolia.json).
