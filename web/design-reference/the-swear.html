@@ -28,6 +28,11 @@ header nav a:hover,header nav a:focus-visible{border-color:var(--hot);outline:no
 .hu *{stroke:var(--soft)}
 .ro *{stroke:var(--hot)}
 .ro .led{fill:var(--hot)}
+.h .po{fill:none;stroke-width:28}
+.h .pi{fill:none;stroke:var(--bg);stroke-width:20}
+.h .pd,.h .fine path{fill:none;stroke-width:2.5}
+.h .po,.h .pi,.h .pd{stroke-linejoin:round;stroke-linecap:round}
+.h .tb{stroke-linecap:butt}
 #thr{fill:none;stroke:var(--hot);stroke-width:3.5;stroke-linecap:round}
 #dots circle{fill:var(--hot)}
 #dots{filter:drop-shadow(0 0 6px var(--hot))}
@@ -64,7 +69,7 @@ small{font:500 13px "JetBrains Mono",monospace;color:var(--dim)}
       <defs>
         <radialGradient id="glow"><stop offset="0" stop-color="#FF3D8B" stop-opacity=".55"/><stop offset="1" stop-color="#FF3D8B" stop-opacity="0"/></radialGradient>
       </defs>
-      <circle id="halo" cx="600" cy="392" r="240" fill="url(#glow)" opacity="0"/>
+      <circle id="halo" cx="600" cy="390" r="240" fill="url(#glow)" opacity="0"/>
       <path id="thr" d=""/>
       <g id="dots"></g>
       <text id="owe" x="600" y="640" opacity="0"></text>
@@ -98,47 +103,80 @@ small{font:500 13px "JetBrains Mono",monospace;color:var(--dim)}
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 
-// Local coords: pinky base at (0,0), pointing +x. A thumbs-up fist sits above it,
-// so the pinky is the lowest finger, the way you actually pinky swear.
+// Local coords: the pinky's root is (0,0) and it points +x. Each hand is a thumbs-up fist,
+// so the pinky is the lowest finger and its lower edge continues the outer edge of the hand.
+// The pinky is one tube with two real joints, drawn as a thick ink stroke under a thinner
+// background stroke, so it bends smoothly instead of looking like stacked blocks.
+const PR = 10, SEG = [72, 48, 36];
 const HUMAN = {
   cls: 'h hu',
-  // forearm tapering into a soft sleeve with folds
-  back: '<path d="M-660 -120 C-470 -118 -330 -140 -196 -150 L-214 34 C-340 46 -480 58 -660 66 Z"/>' +
-        '<path d="M-700 -150 C-640 -160 -600 -150 -560 -140 C-548 -60 -546 20 -560 96 C-600 108 -650 112 -700 104 Z"/>' +
-        '<path d="M-610 -138 C-596 -90 -598 -40 -612 0" fill="none"/><path d="M-588 30 C-580 54 -582 78 -592 98" fill="none"/>',
-  // fist: back of hand, knuckle ridge, three curled fingers stacked above the pinky, palm underneath
-  fist: '<path d="M-214 34 C-250 -40 -236 -130 -176 -162 C-140 -184 -78 -186 -40 -166 ' +
-        'C-4 -160 8 -128 -10 -110 C14 -100 16 -66 -6 -56 C16 -46 14 -16 -6 -10 ' +
-        'C-2 14 -14 30 -40 36 C-90 50 -170 52 -214 34 Z"/>' +
-        '<path d="M-10 -110 C-30 -112 -46 -108 -58 -100" fill="none"/>' +
-        '<path d="M-6 -56 C-28 -58 -44 -54 -56 -48" fill="none"/>' +
-        '<path d="M-6 -10 C-24 -12 -38 -10 -50 -4" fill="none"/>' +
-        // thumb resting across the curled index finger
-        '<path d="M-176 -126 C-130 -148 -70 -146 -34 -134 C-18 -128 -18 -112 -34 -108 C-80 -104 -130 -100 -170 -98 Z"/>' +
-        '<path d="M-52 -132 C-40 -130 -34 -124 -36 -116 C-46 -114 -54 -118 -56 -126 Z"/>' +
-        '<path d="M-190 -20 C-160 -30 -120 -30 -96 -22" fill="none"/>',
-  prox: '<path d="M-16 -15 Q30 -18 70 -14 Q82 0 70 14 Q30 18 -16 15 Z"/>' +
-        '<path d="M56 -10 Q60 0 56 10" fill="none"/><path d="M62 -9 Q66 0 62 9" fill="none"/>',
-  dist: '<path d="M-6 -14 Q25 -15 46 -11 Q62 0 46 11 Q25 15 -6 14 Z"/>' +
-        '<path d="M28 -10 Q48 -9 51 0 Q48 9 28 10 Q33 0 28 -10 Z"/>'
+  back: '',
+  body: '<path d="M-440 -92 C-360 -96 -270 -104 -205 -112 C-175 -138 -140 -160 -100 -166 C-70 -170 -36 -168 -18 -156 ' +
+        'C-4 -146 -8 -128 -24 -127 C-8 -130 10 -122 12 -108 C13 -96 6 -89 -2 -88 C10 -84 15 -72 14 -64 ' +
+        'C13 -55 7 -51 0 -50 C8 -46 12 -36 11 -28 C10 -18 5 -13 0 -10 L0 10 C-40 16 -90 22 -130 22 ' +
+        'C-165 22 -190 18 -205 16 C-270 20 -360 26 -440 30 Z"/>',
+  det: '<g class="fine">' +
+       '<path d="M-24 -127 C-60 -124 -100 -124 -140 -118"/>' +                       // underside of the thumb
+       '<path d="M-46 -163 C-32 -167 -19 -161 -15 -150 C-24 -152 -36 -156 -46 -163 Z"/>' + // thumbnail
+       '<path d="M-2 -88 C-14 -90 -26 -92 -36 -95"/><path d="M0 -50 C-12 -52 -22 -54 -32 -57"/>' +
+       '<path d="M0 -12 C-10 -14 -18 -17 -26 -21"/>' +                                // finger separations
+       '</g>',
+  front: '<path d="M-470 -124 C-420 -128 -370 -126 -328 -120 C-316 -74 -314 -20 -326 48 C-370 54 -420 56 -470 54 Z"/>' +
+         '<g class="fine"><path d="M-372 -120 C-362 -80 -364 -40 -374 -6"/><path d="M-350 14 C-344 30 -345 42 -352 52"/></g>'
 };
 const ROBOT = {
   cls: 'h ro',
-  back: '<rect x="-470" y="-150" width="236" height="136" rx="8"/>' +
-        [-440, -405, -370, -335, -300, -265].map(x => `<path d="M${x} -150 v136"/>`).join('') +
-        '<path d="M-660 -104 C-560 -104 -540 -54 -470 -54" fill="none"/><path d="M-660 -44 C-560 -44 -540 -84 -470 -84" fill="none"/>',
-  fist: '<rect x="-250" y="-172" width="250" height="198" rx="18"/><path d="M-250 -10 h176"/>' +
-        [-150, -106, -62].map(y => `<rect x="-70" y="${y}" width="82" height="38" rx="6"/>`).join('') +
-        '<rect x="-200" y="-186" width="150" height="34" rx="8"/>' +
-        '<circle cx="-226" cy="6" r="5"/><circle cx="-100" cy="6" r="5"/><circle class="led" cx="-210" cy="-130" r="6"/>',
-  prox: '<rect x="-12" y="-16" width="84" height="32" rx="6"/><circle cx="70" cy="0" r="8"/>',
-  dist: '<path d="M-4 -15 h48 l12 9 v12 l-12 9 h-48 z"/><path d="M14 -15 v30"/>'
+  back: '<rect x="-470" y="-128" width="250" height="124" rx="10"/>' +
+        [-440, -404, -368, -332, -296, -260].map(x => `<path d="M${x} -128 v124"/>`).join('') +
+        '<path d="M-660 -96 C-560 -96 -540 -50 -470 -50" fill="none"/><path d="M-660 -36 C-560 -36 -540 -80 -470 -80" fill="none"/>',
+  body: '<rect x="-232" y="-150" width="176" height="164" rx="20"/>' +
+        [-126, -88, -50].map(y => `<rect x="-66" y="${y}" width="74" height="36" rx="9"/><path d="M-30 ${y + 6} v24"/>`).join('') +
+        '<rect x="-192" y="-170" width="150" height="34" rx="12"/><path d="M-100 -166 v26"/>',
+  det: '<circle cx="-210" cy="-128" r="5"/><circle cx="-210" cy="-8" r="5"/><circle class="led" cx="-150" cy="-40" r="6"/>',
+  front: ''
 };
-const hand = (H, id) => `<g id="${id}" class="${H.cls}">${H.back}<g>${H.prox}<g id="${id}d">${H.dist}</g></g>${H.fist}</g>`;
-$('hands').innerHTML = hand(ROBOT, 'R') + hand(HUMAN, 'L') + `<g id="Rtop" class="${ROBOT.cls}">${ROBOT.dist}</g>`;
+const hand = (H, id) => `<g id="${id}" class="${H.cls}">${H.back}<path class="po" id="${id}o"/>${H.body}${H.det}` +
+  `<path class="pi" id="${id}i"/><path class="pd" id="${id}k"/>${H.front}</g>`;
+$('hands').innerHTML = hand(ROBOT, 'R') + hand(HUMAN, 'L') +
+  `<g id="Rtop" class="h ro"><path class="po" id="Rpo"/><path class="pi" id="Rpi"/><path class="po tb" id="Rto"/><path class="pi tb" id="Rti"/><path class="pd" id="Rtk"/></g>`;
 $('dots').innerHTML = Array.from({length: 11}, () => '<circle r="7" opacity="0"/>').join('');
 
-const L = $('L'), Ld = $('Ld'), R = $('R'), Rd = $('Rd'), Rtop = $('Rtop');
+const f1 = n => n.toFixed(1);
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k];
+const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1; return [dx / m, dy / m]; };
+const pt = p => f1(p[0]) + ' ' + f1(p[1]);
+// A finger: straight runs with rounded knuckles (each joint softened with a quadratic curve).
+const poly = P => { let d = 'M' + pt(P[0]);
+  for (let i = 1; i < P.length - 1; i++) { const k = 15, a = add(P[i], unit(P[i], P[i - 1]), k), b = add(P[i], unit(P[i], P[i + 1]), k);
+    d += ' L' + pt(a) + ' Q' + pt(P[i]) + ' ' + pt(b); }
+  return d + ' L' + pt(P[P.length - 1]); };
+const circ = (p, r) => `M${f1(p[0] - r)} ${f1(p[1])}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+// Joint angles: both knuckles bend together, sign picks the direction of the hook.
+function chain(cu, s) {
+  const a = s * 60 * cu * Math.PI / 180;
+  const P1 = [SEG[0], 0];
+  const P2 = add(P1, [Math.cos(a), Math.sin(a)], SEG[1]);
+  const P3 = add(P2, [Math.cos(2 * a), Math.sin(2 * a)], SEG[2]);
+  return [[0, 0], P1, P2, P3];
+}
+// Knuckle wrinkles on the back of the finger and a nail near the tip. back = which side is the back.
+function humanMarks(P, back) {
+  const nrm = d => [d[1] * back, -d[0] * back];
+  let s = '';
+  [[P[0], P[1], P[2]], [P[1], P[2], P[3]]].forEach(([A, J, B]) => {
+    const d = unit(A, B), n = nrm(d);
+    [-3, 3].forEach(o => { const c = add(J, d, o); s += `M${f1(add(c, n, 9)[0])} ${f1(add(c, n, 9)[1])}L${f1(add(c, n, 4)[0])} ${f1(add(c, n, 4)[1])}`; });
+  });
+  const d3 = unit(P[2], P[3]), n3 = nrm(d3);
+  const a = add(add(P[2], d3, 16), n3, 6), b = add(add(P[3], d3, 6), n3, 6);
+  return s + `M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`;
+}
+const robotMarks = P => circ(P[1], 5) + circ(P[2], 5);
+
+const L = $('L'), R = $('R'), Rtop = $('Rtop');
+const Lo = $('Lo'), Li = $('Li'), Lk = $('Lk'), Ro = $('Ro'), Ri = $('Ri'), Rk = $('Rk');
+const Rto = $('Rto'), Rti = $('Rti'), Rtk = $('Rtk'), Rpo = $('Rpo'), Rpi = $('Rpi');
+const scene = $('scene');
 const thr = $('thr'), dots = [...$('dots').children], owe = $('owe'), halo = $('halo'), hint = $('hint');
 const caps = [...document.querySelectorAll('.cap p')];
 const cuts = [0, .16, .36, .56, .7, .88];
@@ -153,27 +191,42 @@ const readScroll = () => {
   target = clamp(-r.top / (r.height - innerHeight));
 };
 addEventListener('scroll', readScroll, {passive: true});
-addEventListener('resize', readScroll);
-readScroll();
+// Narrow screens: frame the middle of the scene so the hands stay large.
+const frameScene = () => scene.setAttribute('viewBox', innerWidth < 700 ? '250 170 700 440' : '0 0 1200 700');
+addEventListener('resize', () => { readScroll(); frameScene(); });
+readScroll(); frameScene();
 
 function render(p, t) {
   const S = (a, b) => ease((p - a) / (b - a)), Lin = (a, b) => clamp((p - a) / (b - a));
-  const ap = S(.04, .26), un = S(.88, .97), cu = S(.17, .32) * (1 - un);
-  const lx = 300 + 225 * ap - 80 * un, rx = 900 - 225 * ap + 80 * un;
+  // Fingers curl before the hands meet and straighten only after the hands have pulled apart,
+  // so two straight pinkies never sit on top of each other.
+  const ap = S(.04, .26), un = S(.86, .94), cu = S(.1, .24) * (1 - S(.93, .99));
+  const lx = 300 + 234 * ap - 150 * un, rx = 900 - 234 * ap + 150 * un;
   const bob = reduce ? 0 : Math.sin(t / 700) * 4 * (1 - cu);
-  const ly = 372 + bob, ry = 409 - bob;
+  const ly = 362 + bob, ry = 398 - bob;
 
-  L.setAttribute('transform', `translate(${lx} ${ly})`);
-  Ld.setAttribute('transform', `translate(70 0) rotate(${80 * cu})`);
-  R.setAttribute('transform', `translate(${rx} ${ry}) scale(-1 1)`);
-  const rd = `translate(70 0) rotate(${-80 * cu})`;
-  Rd.setAttribute('transform', rd);
-  Rtop.setAttribute('transform', `translate(${rx} ${ry}) scale(-1 1) ${rd}`);
+  L.setAttribute('transform', `translate(${f1(lx)} ${f1(ly)})`);
+  const rt = `translate(${f1(rx)} ${f1(ry)}) scale(-1 1)`;
+  R.setAttribute('transform', rt);
+  Rtop.setAttribute('transform', rt);
 
+  // Pinkies: human hooks down, robot hooks up. Each finger passes through the other's crook:
+  // the human's is on top where it crosses the robot's, the robot's on top where it crosses back.
+  const cl = chain(cu, 1), cr = chain(cu, -1);
+  const dl = poly(cl), dr = poly(cr);
+  Lo.setAttribute('d', dl); Li.setAttribute('d', dl); Lk.setAttribute('d', humanMarks(cl, 1));
+  Ro.setAttribute('d', dr); Ri.setAttribute('d', dr); Rk.setAttribute('d', robotMarks(cr));
+  // the robot's rising half is drawn again on top (square-cut start, so no seam)
+  const cut = add(cr[1], unit(cr[1], cr[2]), 16), dt = poly([cut, cr[2], cr[3]]);
+  const tip = 'M' + pt(add(cr[3], unit(cr[3], cr[2]), 1)) + ' L' + pt(cr[3]);
+  Rpo.setAttribute('d', tip); Rpi.setAttribute('d', tip);
+  Rto.setAttribute('d', dt); Rti.setAttribute('d', dt); Rtk.setAttribute('d', circ(cr[2], 5));
+
+  halo.setAttribute('cx', f1((lx + rx) / 2));
   halo.setAttribute('opacity', (cu * (1 - .7 * un)).toFixed(3));
 
   // Thread between the two fists: slack, then taut while the loan is live, then it drops away.
-  const ax = lx - 120, ay = ly + 44, bx = rx + 120, by = ry + 44;
+  const ax = lx - 150, ay = ly + 22, bx = rx + 150, by = ry + 14;
   const show = S(.3, .37), taut = S(.56, .63) * (1 - un);
   const jit = reduce ? 0 : Math.sin(t / 18) * 2.2 * taut;
   const sag = 120 - 112 * taut + 220 * un + jit;
@@ -210,8 +263,11 @@ function render(p, t) {
   if (k !== lastCap) { caps.forEach((c, i) => c.classList.toggle('on', i === k)); lastCap = k; }
 }
 
+// ?p=0.45 pins the story at one moment (used to check frames; the artifact viewer ignores it).
+const pinned = parseFloat(new URLSearchParams(location.search).get('p'));
 const frame = t => {
-  cur += (target - cur) * (reduce ? 1 : .12);
+  if (!Number.isNaN(pinned)) target = pinned;
+  cur += (target - cur) * (reduce || !Number.isNaN(pinned) ? 1 : .12);
   render(cur, t);
   requestAnimationFrame(frame);
 };
