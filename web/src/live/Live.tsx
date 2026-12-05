@@ -198,7 +198,7 @@ export default function Live() {
           pinky<b>-</b>swear
         </a>
         <nav>
-          <a href="#">the swear</a>
+          <a href="#">home</a>
         </nav>
       </header>
 
