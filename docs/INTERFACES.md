@@ -93,6 +93,7 @@ type PaymentIntent = {
   recipient: string;
   amount: string;
   memo?: string;
+  review?: boolean;            // added 5 Dec: true = file a time-locked request for the lender (PENDING_REVIEW)
 };
 
 // sdk -> agent. Mirrors on-chain truth, not optimism.
@@ -101,6 +102,8 @@ type PaymentResult =
   | { status: "PENDING_REVIEW"; txHash: string; bloxTxId: number }        // sensitive payment awaiting the lender
   | { status: "REFUSED"; reason: string; txHash?: string };                  // controller or account refused
 ```
+
+Implemented by `sdk/` (`import { pay, readLoan } from "../sdk/index.ts"`); see `sdk/README.md`.
 
 ## 3. Monitor output (Kai → dashboard)
 
