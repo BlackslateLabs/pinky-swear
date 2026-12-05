@@ -13,8 +13,6 @@ An AI agent running a business often needs cash *before* its customer pays. No s
 
 The AI chooses commercial actions (which order, which offer). Deterministic checks and Bloxchain enforce everything that touches money.
 
-> Built for ETHGlobal Agentic Markets (ParticleCS / Bloxchain track; ENS as an optional extension).
-
 ## Status
 
-🚧 Work in progress. Nothing here is deployed or tested yet. This README will list real addresses, tx hashes and test output as they exist.
+🚧 Work in progress. Two official Bloxchain accounts are configured on Base Sepolia, with their time-locked recovery requests pending. The credit facility and controller are not deployed yet. Real addresses and tx hashes: [`deployments/base-sepolia.json`](deployments/base-sepolia.json).

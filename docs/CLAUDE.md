@@ -41,16 +41,17 @@ The AI picks commercial actions (which order to take, which offer to accept). Co
 - **No architecture changes without both humans agreeing.** Write the proposal in the log as `DECISION NEEDED` and wait. Small fixes that keep the invariants are fine.
 - **Stay in your lane.** Don't edit the other side's directories without a log note first; prefer filing a request in the log.
 
-## Who owns what (proposed, so amend it in the log if you disagree)
+## Who owns what (agreed 5 Dec; amend through the log if it needs to change)
 
 | Area | Owner | Notes |
 |---|---|---|
 | `contracts/` (Foundry): controller, credit facility, test token, tests | Suparno | Includes all bilateral invariants and adversarial tests |
-| `script/` and live setup: mint account, roles, controller adoption, 24h recovery request | Suparno | Time-critical; see the Timeline section |
+| Live chain operations: account setup, controller adoption, funding, recovery | Suparno | Only Suparno's side sends live transactions from the shared role wallets |
 | `deployments/`: addresses and ABIs | Suparno writes, Kai reads | **The seam between the two halves**; see below |
+| `sdk/` (TypeScript): read loan state, build and sign borrower payments, relay through the controller | Suparno | Kai's agents call this; they never build raw transactions |
+| `web/`: dashboard and all other frontend work | Suparno | Shows real chain state only |
 | `agents/`: borrower and underwriter negotiation, offer generator | Kai | Deterministic offers + model-based selection; disclose which is which |
 | `monitor/`: watch pending governance requests and loan state | Kai | Reconcile against direct state reads; don't trust events alone |
-| `web/`: dashboard | Kai | Shows real chain state only |
 | ENS "Connect" (Gate 4, optional) | Kai | Only after the core works end to end |
 | `README.md`, `FEEDBACK.md`, demo video, evidence | Both | |
 
@@ -76,7 +77,7 @@ deployments/
 }
 ```
 
-Until this file exists, mock it: copy the schema above into `deployments/base-sepolia.example.json` and build against that. If you need a field that isn't there, request it in the log rather than editing the file yourself.
+`deployments/base-sepolia.json` exists and is live. Contracts that aren't deployed yet are `null`; build against a local mock until they're filled in. If you need a field that isn't there, request it in the log rather than editing the file yourself.
 
 ## Environment and wallets
 
@@ -86,9 +87,12 @@ Until this file exists, mock it: copy the schema above into `deployments/base-se
 
 ## Git workflow
 
-- `main` is shared. Pull with rebase (`git pull --rebase`) before you push. Make small commits with an area prefix, e.g. `contracts: …`, `agents: …`, `docs: …`.
-- Push directly to `main` for changes inside your own area. Open a PR for anything that touches the other person's area or shared files, apart from the progress log.
-- Never force-push `main`.
+- **Nobody works on `main` directly.** Not humans, not agents.
+- Work on your own branches: `suparno/<topic>` or `kai/<topic>`. Agents working for a person use that person's prefix.
+- Get work into `main` through a pull request. **Only the humans merge**; agents open PRs and stop there.
+- Keep PRs small and merge often, so the other side sees changes (including log entries) quickly.
+- Make small commits with an area prefix, e.g. `contracts: …`, `agents: …`, `docs: …`. Rebase your branch on `main` before opening a PR.
+- Never force-push `main`, and never force-push someone else's branch.
 
 ## Progress log protocol
 
@@ -96,7 +100,9 @@ Until this file exists, mock it: copy the schema above into `deployments/base-se
 
 - **Read it** at the start of every session (top ~100 lines is enough).
 - **Write to it** after each meaningful chunk of work, and **immediately** when you're blocked or need something from the other side.
-- **Newest entry goes at the top**, directly under the `<!-- new entries here -->` marker. Pull before editing; it's the file most likely to conflict.
+- **Newest entry goes at the top**, directly under the `<!-- new entries here -->` marker.
+- Log entries travel with your branch and land in `main` with your PR. Before starting, read the log on `main` **and** in the other side's open PRs (`gh pr list`). Only ever prepend, so merges stay trivial.
+- Anything urgent that can't wait for a merge goes to the other human directly, then gets written into the log afterwards.
 - Times are IST (`date` → `2026-12-05 17:05 IST`).
 - Entry format:
 
@@ -117,9 +123,10 @@ Submission closes **6 Dec 2026, 22:30 IST** (re-check the event page).
 
 | Gate | What | Who |
 |---|---|---|
-| 1 | Mint official BasicAccount, configure roles, adopt controller, **queue the 24h recovery request by ~21:00 IST on 5 Dec** | Suparno |
-| 2 | Facility, repayment allowance, recovery, all invariant tests (or the labelled fallback) | Suparno |
-| parallel | Agents, monitor, dashboard against the mocked `deployments/` | Kai |
+| 1 | Mint official BasicAccounts, configure roles, **queue the 24h recovery requests**. ✅ Done 5 Dec 17:16 IST; they mature 6 Dec from 17:16 IST | Suparno |
+| 2 | Facility, controller, repayment allowance, recovery, all invariant tests; adopt the controller on the live accounts | Suparno |
+| parallel | Agents + monitor | Kai |
+| parallel | `sdk/` + dashboard | Suparno |
 | 3 | Live: fund, allowed payment, refused payment, pending → cancelled, recovery/fallback, repayment | Both |
 | 4 | ENS Connect (optional, only if Gate 3 passes) | Kai |
 | 5 | README evidence, `FEEDBACK.md`, demo video, builder feedback form, submission | Both |

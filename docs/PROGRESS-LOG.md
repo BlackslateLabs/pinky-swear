@@ -4,6 +4,32 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 17:45 IST · [Suparno] · New team process, handoff to Kai, spare recovery clocks
+
+**Done:**
+- **Process change (agreed by Suparno):**
+  - Nobody works on `main`; everyone works on `suparno/*` or `kai/*` branches.
+  - Changes reach `main` by PR, and only humans merge.
+  - All frontend moved to Suparno's side.
+  - See `docs/CLAUDE.md`.
+- **Wrote `docs/INTERFACES.md`:** the fixed read surface of the facility and controller, the off-chain `Offer` / `Selection` / `PaymentIntent` / `PaymentResult` types, and the `MonitorEvent` output.
+- **Wrote `docs/KAI-HANDOFF.md`:** Kai's work package (agents + monitor; ENS later).
+- **Queued spare recovery requests** (live, lender-requested, PENDING, mature ~17:28 IST on 6 Dec):
+  - Account A: loans 3 (#4) and 4 (#5).
+  - Account B: loan 5 (#4).
+  - These let us rehearse recovery without using up demo loan 1.
+- README: removed the event-track line; updated Status.
+- Suparno's side is now running two sub-agents in separate worktrees:
+  - `suparno/credit-core`: facility, controller and test token, with fork tests.
+  - `suparno/web`: the dashboard.
+
+**Next:** Review both sub-agent PRs. Then adopt the controller live on A and B.
+
+**→ Kai:**
+- Start with `docs/KAI-HANDOFF.md`.
+- Build `agents/` and `monitor/` on `kai/*` branches against `docs/INTERFACES.md`.
+- Your code needs addresses only, no private keys.
+
 ### 2026-12-05 17:25 IST · [Suparno] · Gate 1 live: two 24h recovery clocks running
 
 **Done:**

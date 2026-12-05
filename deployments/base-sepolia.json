@@ -37,7 +37,23 @@
         "releaseTimeIST": "6/12/2026, 5:15:55 pm IST",
         "target": "RecoverySwitch",
         "call": "activate(1)"
-      }
+      },
+      "spareRecoveryRequests": [
+        {
+          "loanId": 3,
+          "txId": 4,
+          "releaseTime": 1796558304,
+          "releaseTimeIST": "6/12/2026, 5:28:24 pm IST",
+          "status": "PENDING"
+        },
+        {
+          "loanId": 4,
+          "txId": 5,
+          "releaseTime": 1796558306,
+          "releaseTimeIST": "6/12/2026, 5:28:26 pm IST",
+          "status": "PENDING"
+        }
+      ]
     },
     "borrowerB": {
       "basicAccount": "0xbe4ca2cfb1006c291fe21ef3c9b44852e6e425f5",
@@ -51,7 +67,16 @@
         "releaseTimeIST": "6/12/2026, 5:17:36 pm IST",
         "target": "RecoverySwitch",
         "call": "activate(2)"
-      }
+      },
+      "spareRecoveryRequests": [
+        {
+          "loanId": 5,
+          "txId": 4,
+          "releaseTime": 1796558308,
+          "releaseTimeIST": "6/12/2026, 5:28:28 pm IST",
+          "status": "PENDING"
+        }
+      ]
     }
   },
   "accessControl": {
@@ -59,7 +84,7 @@
     "creditorRoleHash": "0x93932fb509ae2e46a53ce6a0d1e6536ab17e2379940d032077f3553a784ff2f3",
     "activateSelector": "0xb260c42a",
     "activateOperationType": "0xde3c58c1860abaa4cec1b4f449f92c8c09569f494d5aa79f8a8a40f734ca986c",
-    "note": "Creditor role may REQUEST + APPROVE activate(uint256); nobody holds CANCEL. Role-gated reads (getTransaction etc.) need a role-holding caller, e.g. --from setupBroadcaster until the controller is adopted."
+    "note": "Creditor role may REQUEST + APPROVE activate(uint256); nobody holds CANCEL. Account getters are role-gated: read with from = roles.lender (holds PINKY_CREDITOR permanently)."
   },
   "txs": {
     "bridgeDepositSepolia": "0xbd43e49ab7b953391465dbb0ed92c2d4c049d44e70771e0aedbd0c3a6663db88",
@@ -74,6 +99,9 @@
     "accountA_queueRecovery": "0xe9a013da6cd6f9cdf53500419b4b4893e18a1b6f9597fe693105da575fd44b50",
     "accountB_guardConfig": "0xb41638ad68244f12c173d2a3eaf66f4b19c02f36dbc333a30740d0dd559dd606",
     "accountB_roleConfig": "0x84f74528b8109dc4a22a8a894ffff102a0f7f047f060ae6b02cc14d8591c5f66",
-    "accountB_queueRecovery": "0x919f44ca7acfb2292cd7b56327aaf0bc2bf281a5c758b237ec6258e786c28abf"
+    "accountB_queueRecovery": "0x919f44ca7acfb2292cd7b56327aaf0bc2bf281a5c758b237ec6258e786c28abf",
+    "accountA_queueRecoveryLoan3": "0x3cf64fec236d00bee0daba9abae7c8de17c8158a13f1b430c494b66bdf4b8ab2",
+    "accountA_queueRecoveryLoan4": "0x152b325d348a12a1c6faa58d675f5b809d4ca0f1901fba0f733be932fc2ac9d5",
+    "accountB_queueRecoveryLoan5": "0xa6c37277bdeebc619dcccf04718e4623570d09c7796ccf656ef05dab46d06221"
   }
 }
