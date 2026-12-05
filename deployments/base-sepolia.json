@@ -9,12 +9,12 @@
     "BasicFactory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
     "BasicAccountImpl": "0xcd82b509a099b69e612ebc8c20bbe9f900b17402"
   },
-  "sourceCommit": "see git log; Gate1 deployed from contracts/script/Gate1.s.sol",
+  "sourceCommit": "69b0cd1 (Gate2.s.sol run/finish) on top of main c54fb6d; Gate1 from 0a7b88d",
   "contracts": {
     "RecoverySwitch": "0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A",
-    "Controller": null,
-    "CreditFacility": null,
-    "TestToken": null
+    "Controller": "0x5111a84662C6671E3DDA0B915B66085765AaFAFe",
+    "CreditFacility": "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+    "TestToken": "0xf4c3064B16294b8783623406EF8e35b6A9257488"
   },
   "roles": {
     "owner": "0x434423df93BD1b1c703c6535f74b4244309aF207",
@@ -53,7 +53,19 @@
           "releaseTimeIST": "6/12/2026, 5:28:26 pm IST",
           "status": "PENDING"
         }
-      ]
+      ],
+      "broadcasters": [
+        "0x5111a84662C6671E3DDA0B915B66085765AaFAFe"
+      ],
+      "broadcasterUpdateTxId": 11,
+      "allowanceToFacility": "max (uint256)",
+      "pendingTxIdsAfterGate2": [
+        3,
+        4,
+        5
+      ],
+      "checkOriginationReady": "passes (5 Dec 20:43 IST, due = recovery release + 1h, signer = roles.borrowerSigner)",
+      "earliestOriginationIST": "5/12/2026, 6:15:55 pm IST"
     },
     "borrowerB": {
       "basicAccount": "0xbe4ca2cfb1006c291fe21ef3c9b44852e6e425f5",
@@ -76,7 +88,18 @@
           "releaseTimeIST": "6/12/2026, 5:28:28 pm IST",
           "status": "PENDING"
         }
-      ]
+      ],
+      "broadcasters": [
+        "0x5111a84662C6671E3DDA0B915B66085765AaFAFe"
+      ],
+      "broadcasterUpdateTxId": 10,
+      "allowanceToFacility": "max (uint256)",
+      "pendingTxIdsAfterGate2": [
+        3,
+        4
+      ],
+      "checkOriginationReady": "passes (5 Dec 20:43 IST, due = recovery release + 1h, signer = roles.borrowerSigner)",
+      "earliestOriginationIST": "5/12/2026, 6:17:36 pm IST"
     }
   },
   "accessControl": {
@@ -84,7 +107,10 @@
     "creditorRoleHash": "0x93932fb509ae2e46a53ce6a0d1e6536ab17e2379940d032077f3553a784ff2f3",
     "activateSelector": "0xb260c42a",
     "activateOperationType": "0xde3c58c1860abaa4cec1b4f449f92c8c09569f494d5aa79f8a8a40f734ca986c",
-    "note": "Creditor role may REQUEST + APPROVE activate(uint256); nobody holds CANCEL. Account getters are role-gated: read with from = roles.lender (holds PINKY_CREDITOR permanently)."
+    "note": "Creditor role may REQUEST + APPROVE activate(uint256); nobody holds CANCEL. Account getters are role-gated: read with from = roles.lender (holds PINKY_CREDITOR permanently).",
+    "operatorRole": "PINKY_OPERATOR",
+    "operatorRoleMember": "roles.borrowerSigner",
+    "setupBroadcasterRemoved": true
   },
   "txs": {
     "bridgeDepositSepolia": "0xbd43e49ab7b953391465dbb0ed92c2d4c049d44e70771e0aedbd0c3a6663db88",
@@ -103,5 +129,12 @@
     "accountA_queueRecoveryLoan3": "0x3cf64fec236d00bee0daba9abae7c8de17c8158a13f1b430c494b66bdf4b8ab2",
     "accountA_queueRecoveryLoan4": "0x152b325d348a12a1c6faa58d675f5b809d4ca0f1901fba0f733be932fc2ac9d5",
     "accountB_queueRecoveryLoan5": "0xa6c37277bdeebc619dcccf04718e4623570d09c7796ccf656ef05dab46d06221"
+  },
+  "testToken": {
+    "name": "Pinky Test USD",
+    "symbol": "pUSD",
+    "decimals": 6,
+    "minter": "roles.deployer",
+    "note": "TEST TOKEN, no value"
   }
 }
