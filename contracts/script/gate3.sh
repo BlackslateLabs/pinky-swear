@@ -3,6 +3,7 @@
 #
 #   RPC=<url> PHASE=today    bash script/gate3.sh   # loans, payments, refusals, sensitive, repay, escape, default
 #   RPC=<url> PHASE=tomorrow bash script/gate3.sh   # after A's recovery request matures (6 Dec 17:15:55 IST)
+#   RPC=<url> PHASE=release  bash script/gate3.sh   # B is repaid: owner swaps the controller out via relayGovernance
 #
 # Rehearse first against an anvil fork (RPC=http://127.0.0.1:8546), then run against Base Sepolia.
 # Every "refused" step is sent as a real transaction with a fixed gas limit, so it lands on chain as a
@@ -141,8 +142,14 @@ elif [ "$PHASE" = tomorrow ]; then
   step a11-fixture-customer-pays "fixtureMint(address,uint256)" "$A" "200$USD"
   step a12-collect-capped-at-debt "collect(uint256)" 1
   refuse a13-collect-after-close "$FAC" "$("$CAST" calldata "collect(uint256)" 1)" "$DEPLOYER_PRIVATE_KEY" "WrongState(uint256,uint8)"
+elif [ "$PHASE" = release ]; then
+  # Loan 2 is repaid, so the rules come off B: the owner swaps the controller out without the 24h wait.
+  step b12-release-request "escapeRequest(address)" "$B"
+  RID=$(grep -o "escape request PENDING; bloxTxId [0-9]*" "$OUT/b12-release-request.txt" | awk '{print $5}')
+  step b13-release-approved "release(address,uint256)" "$B" "$RID"
+  say "release request on B: bloxTxId $RID"
 else
-  echo "PHASE must be today or tomorrow" >&2
+  echo "PHASE must be today, tomorrow or release" >&2
   exit 1
 fi
 say "== $PHASE done"
