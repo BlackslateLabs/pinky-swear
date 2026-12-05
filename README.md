@@ -1,18 +1,128 @@
 # pinky-swear 🤙
 
-**Programmable working-capital credit for autonomous businesses.**
+**Short-term credit for AI agents. Their own wallet keeps the promise.**
 
-An AI agent running a business often needs cash *before* its customer pays. No sane lender hands money to a bot that can send it anywhere. Pinky Swear lets the agent borrow anyway: it temporarily puts enforceable house rules on its **own** [Bloxchain](https://github.com/PracticalParticle/Bloxchain-Protocol) account in exchange for credit.
+![The pinky-swear landing page](docs/img/landing.png)
 
-- Routine supplier payments stay fast (agent signs, a restricted controller validates and relays).
-- Sensitive payments become real pending requests the lender can review or cancel.
-- Invalid recipients and reserve-breaking payments are refused.
-- Escaping the rules early triggers a visible, delayed governance change, not a silent swap.
+An AI agent running a business often needs cash *before* its customer pays. No sane lender hands money to a bot that can send it anywhere. Pinky Swear lets the agent borrow anyway. For the length of the loan, it puts enforceable house rules on its **own** [Bloxchain](https://github.com/PracticalParticle/Bloxchain-Protocol) `BasicAccount`:
+
+- Routine supplier payments go through fast: the agent signs, and a restricted controller checks and relays them.
+- Sensitive payments become real pending requests that the lender can cancel.
+- Bad payments are refused: unknown recipients, anything over the routine cap, anything that would break the cash reserve.
+- Swapping out the controller to escape the rules is a visible 24-hour request, and it counts as a default.
 - On default, the lender can recover **at most what is owed**. Nobody gets an unchecked key.
 - Repay, and the rules come off.
 
-The AI chooses commercial actions (which order, which offer). Deterministic checks and Bloxchain enforce everything that touches money.
+The AI chooses commercial actions (which order to take, which offer to accept). Contracts and deterministic code decide everything that touches money.
 
-## Status
+Everything below runs on **Base Sepolia** (chain 84532), on official `BasicFactory` clones from the Bloxchain catalog `createx-v1.1.0`. The money is **pUSD, a test token with no value**. The "customer payments" are self-minted fixtures, not revenue.
 
-🚧 Work in progress. Two official Bloxchain accounts are configured on Base Sepolia, with their time-locked recovery requests pending. The credit facility and controller are not deployed yet. Real addresses and tx hashes: [`deployments/base-sepolia.json`](deployments/base-sepolia.json).
+## How it works
+
+```mermaid
+flowchart LR
+  agent["Agent (agents/)<br/>picks offers, asks to pay"] -- "PaymentIntent<br/>(no keys, no calldata)" --> sdk["sdk/<br/>signs the borrower meta-tx"]
+  sdk -- "relayPayment" --> ctl["Controller<br/>sole broadcaster:<br/>recipient, cap, reserve"]
+  ctl -- "meta-tx" --> acct["Borrower's BasicAccount<br/>(official clone)"]
+  acct -- "pUSD" --> sup["Supplier"]
+  lender["Lender"] -- "originate / collect" --> fac["CreditFacility<br/>loan state, debt cap"]
+  acct -. "24h recovery request,<br/>queued before the loan" .-> sw["RecoverySwitch"]
+  fac -- "collect needs switch on<br/>+ default trigger" --> sw
+  mon["monitor/ + web dashboard"] -. "read only" .-> acct & fac & ctl
+```
+
+1. **Setup.** The owner mints the account from the official factory. A 24-hour recovery request is queued on it, and the borrower can't cancel it. It targets a tiny immutable `RecoverySwitch`, so the loan contracts could be redeployed without restarting the clock.
+2. **Adoption.** The `Controller` becomes the account's only broadcaster, and the account approves the facility to pull pUSD, so the lender can collect on default without the borrower's help.
+3. **Origination.** The lender funds a loan only if the controller confirms the account is locked down: the controller is the sole broadcaster, the only pending requests are recovery ones, and the recovery request matures before the due date and before any escape request could complete.
+4. **Spending.** The agent's SDK signs a Bloxchain meta-transaction. The controller relays it only if the recipient is allowed, the amount is under the routine cap and the reserve stays intact. Anything else reverts with a named error.
+5. **Review.** A payment to a new vendor becomes a time-locked request that only the lender can approve or cancel.
+6. **Default.** Overdue, or an escape attempt, defaults the loan. Once the recovery request matures, the lender collects `min(debt, balance, allowance)` and nothing more.
+7. **Release.** Once the loan is repaid, the controller relays the owner's governance again, and the rules come off at once.
+
+Contracts: [`contracts/`](contracts/). Read surface and off-chain types: [`docs/INTERFACES.md`](docs/INTERFACES.md).
+
+## Live on Base Sepolia
+
+| | Address |
+|---|---|
+| Controller | [`0x5111…FAFe`](https://sepolia.basescan.org/address/0x5111a84662C6671E3DDA0B915B66085765AaFAFe) |
+| CreditFacility | [`0x6392…9B4f`](https://sepolia.basescan.org/address/0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f) |
+| RecoverySwitch | [`0xac86…Bd9A`](https://sepolia.basescan.org/address/0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A) |
+| TestToken (pUSD) | [`0xf4c3…7488`](https://sepolia.basescan.org/address/0xf4c3064B16294b8783623406EF8e35b6A9257488) |
+| Account A (BasicAccount) | [`0x6ed2…8F36`](https://sepolia.basescan.org/address/0x6ed239a73eb39b294fc3f1d4ce40e26945538f36) |
+| Account B (BasicAccount) | [`0xbE4C…25F5`](https://sepolia.basescan.org/address/0xbE4Ca2CFB1006c291FE21eF3c9B44852E6E425F5) |
+
+Every address, role and transaction hash is in [`deployments/base-sepolia.json`](deployments/base-sepolia.json). The receipts, fetched back from the chain, are in [`deployments/evidence/`](deployments/evidence/).
+
+The dashboard (`web/`, `#live`) reads all of this straight from the chain:
+
+![Accounts A and B on the live dashboard](docs/img/live-accounts.png)
+
+## Evidence: allowed and refused, on chain
+
+Both loans use the same terms: borrow 100 pUSD, repay 110, keep a 30 pUSD reserve, routine cap 100, one approved supplier. Refused steps were checked with `eth_call` for the expected error first, then sent anyway, so the refusal is a failed transaction on chain.
+
+**Loan 2 on account B: the happy path (5 Dec, live)**
+
+| Step | Result | Tx |
+|---|---|---|
+| Lender funds loan 2 | ✅ | [0xa5f3…f657](https://sepolia.basescan.org/tx/0xa5f3f5f34a3ba03970efd07e9a75783167840dcc1205f628fc00958148b3f657) |
+| Pay a recipient the loan never approved | ❌ `RecipientNotAllowed` | [0xa4da…bbd](https://sepolia.basescan.org/tx/0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd) |
+| The old setup relayer pushes a signed payment straight to the account | ❌ not a broadcaster | [0x0405…4313](https://sepolia.basescan.org/tx/0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313) |
+| Pay 101, over the routine cap | ❌ `OverRoutineCap` | [0xc400…bab2](https://sepolia.basescan.org/tx/0xc4003e2fb3892cea541fe50cd2cd287359e8c00dd3cb8888b3f28cc4e2e3bab2) |
+| Pay the supplier 100 | ✅ | [0xfe5f…2048](https://sepolia.basescan.org/tx/0xfe5f42de20463bce67900e6e4ce3b50810a1f4f50b9e297dc7e4bf3f8ffc2048) |
+| Pay 1 more, breaking the 30 reserve | ❌ `ReserveViolation` | [0x586e…2f61](https://sepolia.basescan.org/tx/0x586eb8cd2d9debaf4b50a959244463f3b00be80b297e9962f5212323c5382f61) |
+| Pay a new vendor 25 → held for the lender | ⏸ pending | [0x07d4…ceb8](https://sepolia.basescan.org/tx/0x07d4fbbb05f0c339a69fc2cad4be16863dd1322c3ebae21eeb6d84562eb1ceb8), [0x14aa…8171](https://sepolia.basescan.org/tx/0x14aae40fee06a0b43f08232b25a79a74efc80e92d0f413b210e7b5e65fb98171) |
+| Lender cancels it | ✅ cancelled | [0x88a9…5b1d](https://sepolia.basescan.org/tx/0x88a980b6b6439620505a641ea3bf185620639a88971ceacddc4cf62c71f05b1d), [0x89a9…5bf2](https://sepolia.basescan.org/tx/0x89a944459189911ef2aac07396c4ae5533474134d67f690d389b4ad73fda5bf2) |
+| Test customer pays B 200 (fixture) | ✅ | [0x3f74…bf12](https://sepolia.basescan.org/tx/0x3f745adf3d680991c831693cdbd5a477532d2375cb2139b828aa96a417f9bf12) |
+| Repay 111, more than owed | ❌ `ExceedsOutstanding` | [0x5999…b04b](https://sepolia.basescan.org/tx/0x59993a87957e276eb90c7f204533db56e32c3c1835d64b393e4cd533170bb04b) |
+| Repay 110 → loan 2 REPAID | ✅ | [0x7437…c2f8](https://sepolia.basescan.org/tx/0x7437a586bb47c1cf3eb1fdda21c3e57fc3eb8e996c92138b6cbe723d46acc2f8) |
+| Owner removes the controller: no wait, because the loan is repaid | ✅ rules off | [0x1946…f67c](https://sepolia.basescan.org/tx/0x19464ec614f931a019dc63a74c4fd99d7627b2f3a2fbdd66af95b38e09adf67c), [0x8b62…b7cf](https://sepolia.basescan.org/tx/0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf) |
+
+**Loan 1 on account A: escape attempt and default (5 Dec, live)**
+
+| Step | Result | Tx |
+|---|---|---|
+| Lender funds loan 1 | ✅ | [0x745a…ef5a](https://sepolia.basescan.org/tx/0x745a3579250bf82acfff708f988480ce8b7fd1a1a499c6e61bf4dbaec282ef5a) |
+| Pay the supplier 100 | ✅ | [0xd554…008b](https://sepolia.basescan.org/tx/0xd554e695225434d57276f71b829aecbfb71a2c8bc108636e58c9a923b7c1008b) |
+| Owner asks to remove the controller → a visible 24-hour request | ⏸ pending | [0xe981…bf62](https://sepolia.basescan.org/tx/0xe981322cc6e93fee493efccff3623bf6cbc733887933e8a1967b3c380e58bf62) |
+| The fast way out, through the controller | ❌ `CovenantActive` | [0x14fb…2b35](https://sepolia.basescan.org/tx/0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35) |
+| Lender collects while the loan is active | ❌ `WrongState` | [0x4474…500e](https://sepolia.basescan.org/tx/0x4474c2874cb9a916378020f37ac7731b4335bf0ca34ada32aa54bc538e21500e) |
+| The escape attempt defaults the loan | ✅ DEFAULTED | [0xd340…936a](https://sepolia.basescan.org/tx/0xd34065ea959fabe8529d5a8274f253acdc26ee4ac235c167b5744ea1c01f936a) |
+| Lender collects before recovery matures | ❌ `SwitchNotActive` | [0x9427…4a66](https://sepolia.basescan.org/tx/0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66) |
+| A tries to spend after the default | ❌ `WrongLoanState` | [0xb819…f24e](https://sepolia.basescan.org/tx/0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e) |
+
+**Still to run, from 6 Dec 17:16 IST** (after A's 24-hour recovery request matures):
+- the lender switches recovery on;
+- collect 30 (capped at A's balance), then 80 after a fixture top-up (capped at the debt);
+- a third collection is refused.
+
+After that, loan 3 is funded on A, and the agent runs a full loan through the SDK. Those hashes will be added here.
+
+The dashboard's payments feed decodes each step from its receipt:
+
+![The payments feed on the live dashboard](docs/img/live-payments.png)
+
+## What's in the repo
+
+| Folder | What | Run |
+|---|---|---|
+| [`contracts/`](contracts/) | Foundry: `Controller`, `CreditFacility`, `RecoverySwitch`, `TestToken`; setup scripts; the Gate 3 runbook | `forge build`, `forge test` (see its README) |
+| [`sdk/`](sdk/) | `pay(intent)` and `readLoan(id)`: the only way an agent moves money | `npm ci && npm test` |
+| [`agents/`](agents/) | Underwriter and borrower: offers, selection, payment intents. Deterministic; reports `modelDriven: false` | `npm test` |
+| [`monitor/`](monitor/) | Read-only watcher for pending governance and loan state | `npm ci && npm start` |
+| [`web/`](web/) | Landing page and the `#live` dashboard. Read-only, straight from the chain | `npm install && npm run dev` |
+| [`deployments/`](deployments/) | Addresses, ABIs and evidence: the one place every other part reads from | |
+
+Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example)); reads need none. Node 24+ and Foundry 1.5.1.
+
+**Tests:**
+- Contracts: the fork suite runs against the live accounts on a Base Sepolia fork with warped time, so it's **fork evidence, not live**. Last run: `30 tests passed, 0 failed` ([preflight](deployments/evidence/gate2-preflight.md)).
+- `sdk/`: 4 unit tests, plus `fork-check.ts` for every payment result on a fork.
+- `agents/` + `monitor/`: 6 tests.
+
+## Built with Bloxchain
+
+`@bloxchain/contracts` 2.0.0 and official `BasicFactory` clones. The time-locked requests, the broadcaster role and the meta-transactions all come from Bloxchain; we didn't modify `BasicAccount`. What we learned building on it, including where it surprised us: [`FEEDBACK.md`](FEEDBACK.md).
+
+Team: Suparno ([letsbecool9792](https://github.com/letsbecool9792)) and Priyanshu ([Kai-972](https://github.com/Kai-972)). ETHGlobal Agentic Markets, December 2026.
