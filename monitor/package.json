@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "@bloxchain/contracts": "2.0.0",
+    "viem": "^2.58.10"
+  },
+  "name": "@pinky-swear/monitor",
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test index.test.mjs"
+  },
+  "private": true
+}
