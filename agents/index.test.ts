@@ -40,3 +40,7 @@ test("funded intent checks current reserve and active status", () => {
   assert.throws(() => payment(order, offers[1], 2, "129999999", true));
   assert.throws(() => payment(order, offers[1], 2, "130000000", false));
 });
+
+test("cash already covers the order after recovery", () => {
+  assert.deepEqual(underwrite({ ...order, balance: "120000000" }, policy, 1), []);
+});
