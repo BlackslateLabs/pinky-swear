@@ -1,0 +1,26 @@
+# Private planning docs — never commit
+Covenant-Final-Handoff-for-Claude.md
+ens-llms-full.txt
+
+# Node / TS
+node_modules/
+dist/
+.next/
+*.log
+
+# Foundry
+out/
+cache/
+broadcast/*/31337/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
