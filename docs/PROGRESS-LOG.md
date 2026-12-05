@@ -20,6 +20,52 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 **→ Kai:** please use `git rebase origin/main` + `git push --force-with-lease` on your own branches from now on, instead of merging `main` in. Details are in the new Git workflow lines of `docs/CLAUDE.md`.
 
+### 2026-12-05 21:27 IST · [Suparno] · Gate 3 live, today's phase: loan 2 repaid, loan 1 defaulted by an escape attempt
+
+**Done** (branch `suparno/gate3-live`, built on `suparno/gate2-live`; all **live on Base Sepolia**):
+- **Terms** for both loans are Kai's offer B and the handoff's worked example: borrow 100 pUSD, repay 110, keep a 30 reserve, routine cap 100, one approved supplier.
+- **Fixtures** (labelled as such in `deployments/base-sepolia.json` → `fixtures`): a supplier wallet and a "new vendor" wallet we generated (receive-only), and a 200 pUSD "customer payment" that is a self-mint. Not revenue.
+- **New code:**
+  - `contracts/script/Gate3.s.sol`: one step per invocation, so each step reads mined state.
+  - `contracts/script/gate3.sh`: the ordered runbook. Each refusal is checked with `eth_call` first (it must revert with the expected custom error), then sent as a real transaction that fails on chain.
+- **Rehearsal:** two full rehearsals on an anvil fork of Base Sepolia, including a time-warped "tomorrow" phase. These are **fork results**, not evidence.
+- **Live run** 21:13 to 21:26 IST: 21 txs, 13 succeeded and 8 refused as expected. Every hash is under `txs` with labels `gate3.*`, and the run output is in `deployments/evidence/gate3-today.txt`.
+- **Loan 2, account B (happy path):**
+  - Originated.
+  - Refused on chain: an unknown recipient (`RecipientNotAllowed`); the borrower's signed payment sent straight to the account by the old setup relayer (the account refuses; it isn't a broadcaster); 101 over the cap (`OverRoutineCap`).
+  - Paid the supplier 100 (account record 11 COMPLETED).
+  - Refused: 1 more, which would break the reserve (`ReserveViolation`).
+  - Sensitive: 25 to the new vendor → PENDING (record 12) → cancelled by the lender → CANCELLED.
+  - Fixture customer payment of 200.
+  - Refused: an overpayment of 111 (`ExceedsOutstanding`).
+  - Repaid 110 (record 13).
+  - Verified by direct reads: loan 2 is REPAID with 0 outstanding, `activeLoanOf(B) = 0`, B holds 120 pUSD, the supplier 100, the new vendor 0 and the facility 110.
+- **Loan 1, account A (default path):**
+  - Originated, due 6 Dec 17:30 IST.
+  - Paid the supplier 100, so A holds 30.
+  - The owner requested to replace the controller (record 13, PENDING, completes no earlier than **6 Dec 21:24:56 IST**).
+  - Refused on chain: the fast replacement through the controller (`CovenantActive`) and a collection while active (`WrongState`).
+  - `markEscape` → **DEFAULTED**.
+  - Refused: collection before recovery has matured (`SwitchNotActive`) and any further spending (`WrongLoanState`).
+  - Verified by direct reads: the controller is still A's sole broadcaster, pending = [3, 4, 5, 13], recovery record 3 matures 1796557555 (6 Dec 17:15:55 IST), and the switch is not active yet.
+
+**Next:** 6 Dec, **between 17:16 and 21:24 IST**, run `RPC=… PHASE=tomorrow bash script/gate3.sh`:
+- the lender approves recovery record 3;
+- collect → 30 (capped at the balance);
+- fixture 200;
+- collect → 80 (capped at the debt) → CLOSED;
+- a further collection is refused.
+
+After that, the escape request on A can be left to mature or be cancelled by the owner; that needs a decision.
+
+**Blocked / needs:** PR #4 (Gate 2) to merge first; this branch builds on it.
+
+**→ Kai:**
+- `deployments/base-sepolia.json` now has real loans: 1 on A (DEFAULTED, escape pending) and 2 on B (REPAID).
+- Your monitor should report A's pending broadcaster update (record 13) and the default.
+- The terms match your `underwrite`/`select` offer B.
+- `sdk/` isn't written yet: today's payments were signed in Foundry. I'll publish the TypeScript `pay`/`readLoan` next and post the import path here.
+
 
 ### 2026-12-05 20:50 IST · [Suparno] · web/: three hero fixes after review (PR #3)
 
