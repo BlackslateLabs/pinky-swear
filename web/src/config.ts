@@ -143,9 +143,17 @@ function getHex(h: string): Hex {
   return h.toLowerCase() as Hex
 }
 
+/** Test wallets the demo pays (receive-only fixtures; see deployments `fixtures`). */
+const FIXTURES: { label: string; address: Address }[] = Object.entries(
+  ((deployments as { fixtures?: Record<string, string> }).fixtures ?? {}) as Record<string, string>,
+)
+  .filter(([k, v]) => k !== 'note' && /^0x[0-9a-fA-F]{40}$/.test(v))
+  .map(([k, v]) => ({ label: k === 'newVendor' ? 'new vendor' : k, address: getAddress(v) }))
+
 /** Human name for an address we know about, else null. */
 export function nameFor(a: string): string | null {
   const x = a.toLowerCase()
+  for (const f of FIXTURES) if (f.address.toLowerCase() === x) return f.label
   for (const c of CONTRACT_ROWS) if (c.address && c.address.toLowerCase() === x) return c.label
   for (const r of ROLES) if (r.address.toLowerCase() === x) return r.label
   for (const acc of ACCOUNTS) if (acc.address.toLowerCase() === x) return `account ${acc.letter}`
