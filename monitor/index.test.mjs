@@ -62,3 +62,58 @@ test("gated reads use lender and loan events are checked at the same block", asy
   );
   assert.match(result.events[0].detail, /outstanding 100.*Repaid/);
 });
+
+import { checkpoint } from "./index.mjs";
+test("release requires settlement and controller removal", async () => {
+  let state = 2,
+    broadcasters = [];
+  const client = {
+    getChainId: async () => 84532,
+    getBlock: async () => ({ number: 12n, timestamp: 100n }),
+    readContract: async (q) => {
+      if (q.functionName === "getBroadcasters") return broadcasters;
+      if (q.functionName === "loan")
+        return q.args[0] === 1n
+          ? {
+              account: a.basicAccount,
+              state,
+              totalDue: 110n,
+              repaid: 110n,
+              collected: 0n,
+              dueTime: 90n,
+            }
+          : { state: 0 };
+      return [];
+    },
+  };
+  const released = async () =>
+    (await snapshot(client, m)).events.some(
+      (e) => e.kind === "ACCOUNT_RELEASED",
+    );
+  assert.equal(await released(), true);
+  broadcasters = [m.contracts.Controller];
+  assert.equal(await released(), false);
+  broadcasters = [];
+  state = 3;
+  assert.equal(await released(), false);
+});
+test("history resumes, deduplicates polls, preserves disappearances and flags gaps", () => {
+  const r = {
+    blockNumber: 1n,
+    at: 10,
+    events: [{ at: 10, kind: "ESCAPE_ATTEMPT" }],
+    transactions: [],
+  };
+  const h = checkpoint({ samples: [] }, r);
+  assert.equal(checkpoint(h, r), h);
+  const next = checkpoint(JSON.parse(JSON.stringify(h)), {
+    ...r,
+    blockNumber: 2n,
+    at: 12,
+    events: [{ ...r.events[0], at: 12 }],
+  });
+  assert.equal(next.samples.length, 1);
+  const end = checkpoint(next, { ...r, blockNumber: 50n, at: 110, events: [] });
+  assert.equal(end.samples[1].previousSuccessfulBlock, "2");
+  assert.deepEqual(end.samples[1].events, []);
+});

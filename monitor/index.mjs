@@ -100,6 +100,8 @@ export async function snapshot(client, m, previous) {
       if (alert) add({ ...alert, bloxTxId: Number(id) });
     }
     if (!facility) continue;
+    let settled = false;
+    let encumbered = false;
     for (const loanId of [
       cfg.loanId,
       ...cfg.spareRecoveryRequests.map((x) => x.loanId),
@@ -114,6 +116,8 @@ export async function snapshot(client, m, previous) {
       if (!loan.state) continue;
       if (getAddress(loan.account) !== account)
         throw Error("Loan account mismatch");
+      if (loan.state === 2 || loan.state === 4) settled = true;
+      else encumbered = true;
       const changes = logs
         .filter((x) => x.args.loanId === BigInt(loanId))
         .map((x) => x.eventName);
@@ -128,8 +132,59 @@ export async function snapshot(client, m, previous) {
         ].join(" | "),
       });
     }
+    if (settled && !encumbered && m.contracts.Controller) {
+      const broadcasters = await read("getBroadcasters");
+      if (
+        !broadcasters.some(
+          (address) =>
+            getAddress(address) === getAddress(m.contracts.Controller),
+        )
+      ) {
+        add({
+          kind: "ACCOUNT_RELEASED",
+          detail: "Debt settled and controller removed from broadcasters",
+        });
+      }
+    }
   }
-  return { events, blockNumber };
+  const transactions = logs.map((log) => ({
+    block: String(log.blockNumber),
+    hash: log.transactionHash,
+    kind: log.eventName,
+    loanId: Number(log.args.loanId),
+    index: log.logIndex,
+  }));
+  return { events, blockNumber, at, transactions };
+}
+
+// Store full observations only on change. The checkpoint advances on every successful poll.
+export function checkpoint(history, result) {
+  const block = String(result.blockNumber);
+  if (history.block && BigInt(history.block) > result.blockNumber)
+    throw Error("RPC behind checkpoint");
+  if (history.block === block) return history;
+  const last = history.samples.at(-1);
+  const comparable = (events) =>
+    JSON.stringify(events.map(({ at, ...event }) => event));
+  const changed =
+    !last || comparable(last.events) !== comparable(result.events);
+  const sample = {
+    block,
+    at: result.at,
+    events: result.events,
+    transactions: result.transactions,
+  };
+  const gap = history.at && result.at - history.at > 60;
+  if (gap) sample.previousSuccessfulBlock = history.block;
+  return {
+    chainId: 84532,
+    block,
+    at: result.at,
+    samples:
+      changed || gap || result.transactions.length
+        ? [...history.samples, sample]
+        : history.samples,
+  };
 }
 
 if (import.meta.main) {
@@ -139,7 +194,17 @@ if (import.meta.main) {
   });
   const out = new URL("./out/", import.meta.url);
   await mkdir(out, { recursive: true });
-  let previous;
+  const record = process.argv.includes("--record");
+  const file = new URL("history.json", out);
+  let history = { samples: [] };
+  if (record) {
+    try {
+      history = JSON.parse(await readFile(file, "utf8"));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  let previous = history.block ? BigInt(history.block) : undefined;
   do {
     try {
       const m = JSON.parse(
@@ -152,6 +217,13 @@ if (import.meta.main) {
       const tmp = new URL("events.tmp", out);
       await writeFile(tmp, JSON.stringify(result.events, null, 2));
       await rename(tmp, new URL("events.json", out));
+      if (record) {
+        const next = checkpoint(history, result);
+        const temporary = new URL("history.tmp", out);
+        await writeFile(temporary, JSON.stringify(next, null, 2));
+        await rename(temporary, file);
+        history = next;
+      }
       previous = result.blockNumber;
       console.log(
         "Block",
