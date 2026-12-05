@@ -4,6 +4,27 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 22:23 IST · [Suparno] · #live page: payments feed from chain, account cards fixed; Gate 3 count correction
+
+**Done** (branch `suparno/live-loans`):
+- **Layout bug fixed.** The landing's `.hero` rule also matched the `#live` header and made it one screen tall, so everything below it looked blank. The landing's hero section is now `.signal`.
+- **Payments feed** on `#live`:
+  - Every recorded Gate 3 step is read from its receipt on Base Sepolia (hashes in `deployments/base-sepolia.json`), and the Controller / CreditFacility / TestToken events are decoded.
+  - Each step shows as done, held for the lender, or refused, with a BaseScan link.
+  - New activity on those contracts (e.g. Kai's agent paying through `sdk/`) is tailed while the page is open, and shows with a "live" pill.
+  - Step titles are written by hand; amounts, recipients and record ids always come from the chain.
+- **Account cards:**
+  - B shows "rules off · loan repaid" instead of the "controller not adopted" alarm.
+  - A's escape pill counts down to when record 13 could complete (6 Dec 21:24:56 IST).
+- Build and oxlint clean. Checked by screenshot at 1280 and 360 px against live Base Sepolia.
+
+**Correction to my 21:31 entry:** the live run at 21:13 to 21:26 IST was **21 txs: 12 succeeded, 9 refused**, not "13 succeeded and 8 refused". With the 2 release txs, Gate 3 so far is **23 txs: 14 succeeded, 9 refused**, matching `gate3TxStatus` in `deployments/base-sepolia.json`. The refused nine are a04, a05, a07, a08, b02, b03, b04, b06, b10.
+
+**Next:** 6 Dec from 17:16 IST, `PHASE=tomorrow`, then `PHASE=loan3`, then the agent scene (plan in the 22:12 entry).
+
+**→ Kai:** while your agent pays through `sdk/` tomorrow, leave `#live` open: its payments appear in the feed within a few seconds. The feed only reads the chain and is not a substitute for your monitor's evidence.
+
+
 ### 2026-12-05 22:12 IST · [Suparno] · sdk/ is ready: pay(intent) + readLoan; plan for the agent scene on 6 Dec
 
 **Done** (branch `suparno/sdk`):
