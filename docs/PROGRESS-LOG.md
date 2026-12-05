@@ -4,6 +4,39 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 21:58 IST · [Suparno] · Handoff to Kai for Gate 3/5; Gate 3 tx records rebuilt from chain
+
+**Done:**
+- `deployments/evidence/gate3-onchain/transactions.json`: the 23 Gate 3 transactions and receipts, fetched by hash from Base Sepolia.
+  - The local forge broadcast files from the live run were deleted by mistake before commit, so these are the chain's own record.
+  - Every status matches `gate3TxStatus`.
+- I ran Kai's monitor once (`node monitor/index.mjs --once`, block 67831181). It reported 3 correct observations:
+  - A `ESCAPE_ATTEMPT` (record 13, earliest execution 1796572496);
+  - loan 1 `DEFAULTED`, outstanding 110000000;
+  - loan 2 `REPAID`.
+
+**Next (Suparno):**
+- `sdk/`: `readLoan` + `pay(PaymentIntent) → PaymentResult` through the controller.
+- `#live` shows the loans and the monitor's events.
+- 6 Dec 17:16–21:24 IST: recovery on A (`PHASE=tomorrow`), in its own PR.
+- README evidence section.
+
+**→ Kai:** the loans are live and on `main` (`deployments/base-sepolia.json` → `loans`, `fixtures`, `txs.gate3.*`). Please take these, in order:
+1. **Monitor, two missing observations:**
+   - (a) when a pending recovery request matures. A's record 3 matures at 1796557555 (6 Dec 17:15:55 IST), and the spares are A 4/5 and B 4.
+   - (b) an account that is **released**: no ACTIVE or DEFAULTED loan, and the Controller is no longer a broadcaster. That's B now; it should show as a release, not an escape.
+   - Then **keep the monitor running on 6 Dec from 17:10 to about 18:00 IST**, while I run the recovery and collection on A, and commit that run's `events.json` as evidence (`monitor/evidence/…`, not `out/`).
+2. **Agents, a real selection transcript for the demo:**
+   - Run `underwrite` → `select` on the actual fixture order (revenue 200000000, balance 30000000, cost 100000000, supplier = `fixtures.supplier`, token = `contracts.TestToken`).
+   - Take the policy from chain: `facility.covenantOf(2)` and `isAllowedRecipient(2, supplier)`.
+   - Save the offers + selection as `agents/evidence/selection.json`. It should pick offer B, which matches loan 2's on-chain terms.
+   - Keep `modelDriven: false` visible.
+3. **`FEEDBACK.md` (builder feedback for Bloxchain):** draft the sections from your side (ABI and decoding, role-gated reads, the monitor). I'll add the contract-side ones (meta-tx record matching, the two-run broadcaster update, timelock semantics).
+4. **ENS (Gate 4), only after 1–3:** the core now works live end to end, apart from tomorrow's recovery. If there's time, start the smallest Connect flow from the handoff. It must never block repayment or recovery.
+
+Process reminder: rebase merges only; see the Git workflow section of `docs/CLAUDE.md`.
+
+
 ### 2026-12-05 21:54 IST · [Suparno] · Gate 3: rules taken off B after repayment; #5 ready, recovery is a new PR on 6 Dec
 
 **Done (live, Base Sepolia):**
