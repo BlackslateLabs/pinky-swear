@@ -24,6 +24,7 @@ import {Controller} from "../src/Controller.sol";
 ///   cancelSensitive(loanId, bloxTxId)                  lender cancels it on the account; deployer publishes it
 ///   fixtureMint(to, amount)                            deployer mints pUSD (a FIXTURE, never revenue)
 ///   escapeRequest(account)                             owner asks to replace the controller (24h direct path)
+///   cancelEscape(account, bloxTxId)                    owner withdraws that request (immediate)
 ///   markEscape(loanId, bloxTxId)                       anyone: the pending escape defaults the loan
 ///   activateRecovery(account, recoveryTxId)            lender approves the matured recovery request
 ///   collect(loanId)                                    anyone: pull min(outstanding, balance, allowance)
@@ -145,6 +146,15 @@ contract Gate3 is Script {
         uint256 id = ISecureOwnable(account).updateBroadcasterRequest(setup, address(controller));
         vm.stopBroadcast();
         console2.log("escape request PENDING; bloxTxId", id);
+    }
+
+    /// The owner withdraws its own pending broadcaster-update request (direct, immediate). Used after
+    /// loan 1 is settled so account A can take a new loan (origination refuses pending governance).
+    function cancelEscape(address account, uint256 reqId) external {
+        vm.startBroadcast(vm.envUint("OWNER_PRIVATE_KEY"));
+        ISecureOwnable(account).updateBroadcasterCancellation(reqId);
+        vm.stopBroadcast();
+        console2.log("escape request CANCELLED; bloxTxId", reqId);
     }
 
     /// The owner's signed fast approval of the STORED escape record, sent through the controller.
