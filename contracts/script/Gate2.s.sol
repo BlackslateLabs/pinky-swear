@@ -29,8 +29,15 @@ import {Controller} from "../src/Controller.sol";
 ///                     the one-off approve.
 ///   3. allowance    : account.approve(facility, max) via owner-signed meta-tx
 ///   4. lock approve : remove both approve grants and the approve whitelist entry
-///   5. adopt        : owner requests broadcaster update (setup -> controller), signs the meta
-///                     approval, setup broadcaster relays it. Verify controller is sole broadcaster.
+///   5. adopt        : owner requests broadcaster update (setup -> controller)          [run()]
+///                     ...mined... then the owner signs a meta approval over the STORED
+///                     record read from chain, setup broadcaster relays it, and we verify the
+///                     controller is the sole broadcaster.                                   [finish()]
+///
+/// Two separate invocations, because the meta approval must match the stored record exactly
+/// (incl. releaseTime = block.timestamp of the request tx + timelock). A record built inside the
+/// same script run as the request carries the simulation's timestamp, not the mined one, and the
+/// account rejects it with MetaTxRecordMismatchStoredTx.
 contract Gate2 is Script {
     bytes4 public constant TRANSFER_SEL = 0xa9059cbb;
     bytes4 public constant APPROVE_SEL = 0x095ea7b3;
@@ -39,6 +46,7 @@ contract Gate2 is Script {
     bytes32 public constant OPERATOR_ROLE = keccak256("PINKY_OPERATOR");
     bytes32 public constant CREDITOR_ROLE = keccak256("PINKY_CREDITOR");
     uint256 internal constant META_DEADLINE_SEC = 1 hours;
+    bytes32 internal constant BROADCASTER_UPDATE_OP = keccak256("BROADCASTER_UPDATE");
 
     struct Deployed {
         TestToken token;
@@ -54,24 +62,40 @@ contract Gate2 is Script {
         address borrowerSigner;
     }
 
+    /// Invocation 1: deploy, configure each account, and REQUEST the broadcaster update.
     function run() external {
-        Keys memory k = Keys({
+        Keys memory k = _keys();
+        RecoverySwitch sw = RecoverySwitch(vm.envAddress("SWITCH"));
+        Deployed memory d = deploy(k, sw);
+        address[] memory accounts = vm.envAddress("ACCOUNTS", ",");
+        for (uint256 i; i < accounts.length; i++) {
+            uint256 reqId = adopt(k, d, accounts[i]);
+            console2.log("configured + broadcaster update requested", accounts[i], reqId);
+        }
+        console2.log("TestToken     ", address(d.token));
+        console2.log("CreditFacility", address(d.facility));
+        console2.log("Controller    ", address(d.controller));
+    }
+
+    /// Invocation 2 (after run() is mined): approve the pending broadcaster update on each account.
+    function finish() external {
+        Keys memory k = _keys();
+        Controller controller = Controller(vm.envAddress("CONTROLLER"));
+        address[] memory accounts = vm.envAddress("ACCOUNTS", ",");
+        for (uint256 i; i < accounts.length; i++) {
+            uint256 reqId = finishAdoption(k, controller, accounts[i]);
+            console2.log("controller is sole broadcaster", accounts[i], reqId);
+        }
+    }
+
+    function _keys() internal view returns (Keys memory) {
+        return Keys({
             deployerPk: vm.envUint("DEPLOYER_PRIVATE_KEY"),
             ownerPk: vm.envUint("OWNER_PRIVATE_KEY"),
             setupPk: vm.envUint("SETUP_BROADCASTER_PRIVATE_KEY"),
             lenderPk: vm.envUint("LENDER_PRIVATE_KEY"),
             borrowerSigner: vm.envAddress("BORROWER_SIGNER_ADDRESS")
         });
-        RecoverySwitch sw = RecoverySwitch(vm.envAddress("SWITCH"));
-        Deployed memory d = deploy(k, sw);
-        address[] memory accounts = vm.envAddress("ACCOUNTS", ",");
-        for (uint256 i; i < accounts.length; i++) {
-            adopt(k, d, accounts[i]);
-            console2.log("adopted", accounts[i]);
-        }
-        console2.log("TestToken     ", address(d.token));
-        console2.log("CreditFacility", address(d.facility));
-        console2.log("Controller    ", address(d.controller));
     }
 
     function deploy(Keys memory k, RecoverySwitch sw) public returns (Deployed memory d) {
@@ -83,7 +107,8 @@ contract Gate2 is Script {
         vm.stopBroadcast();
     }
 
-    function adopt(Keys memory k, Deployed memory d, address account) public {
+    /// Steps 1-4 plus the broadcaster-update REQUEST (step 5a). Returns the request's txId.
+    function adopt(Keys memory k, Deployed memory d, address account) public returns (uint256 reqId) {
         BasicAccount acct = BasicAccount(payable(account));
         address setup = vm.addr(k.setupPk);
         address owner = vm.addr(k.ownerPk);
@@ -151,28 +176,53 @@ contract Gate2 is Script {
             _guardBatch(acct, k, g);
         }
 
-        // 5. adopt the controller as sole broadcaster
-        {
-            vm.broadcast(k.ownerPk);
-            uint256 reqId = acct.updateBroadcasterRequest(address(d.controller), setup);
-            vm.startPrank(setup);
-            EngineBlox.MetaTxParams memory p = acct.createMetaTxParams(
-                account,
-                ISecureOwnable.updateBroadcasterApprovalWithMetaTx.selector,
-                EngineBlox.TxAction.SIGN_META_APPROVE,
-                META_DEADLINE_SEC,
-                0,
-                owner
-            );
-            EngineBlox.MetaTransaction memory m = acct.generateUnsignedMetaTransactionForExisting(reqId, p);
-            vm.stopPrank();
-            m.signature = _sig(k.ownerPk, m.message);
-            vm.broadcast(k.setupPk);
-            acct.updateBroadcasterApprovalWithMetaTx(m);
+        // 5a. request the broadcaster update (approved by finishAdoption in a later invocation)
+        vm.broadcast(k.ownerPk);
+        reqId = acct.updateBroadcasterRequest(address(d.controller), setup);
+    }
 
+    /// Step 5b: find the single pending broadcaster update (setup -> controller) in the account's
+    /// STORED state, have the owner sign a meta approval over exactly that record, relay it from
+    /// the setup broadcaster, and verify the controller is now the sole broadcaster.
+    function finishAdoption(Keys memory k, Controller controller, address account) public returns (uint256 reqId) {
+        BasicAccount acct = BasicAccount(payable(account));
+        address setup = vm.addr(k.setupPk);
+        address owner = vm.addr(k.ownerPk);
+        {
             address[] memory b = acct.getBroadcasters();
-            require(b.length == 1 && b[0] == address(d.controller), "controller is not sole broadcaster");
+            require(b.length == 1 && b[0] == setup, "setup broadcaster must still be sole broadcaster");
         }
+        vm.startPrank(setup);
+        uint256[] memory pending = acct.getPendingTransactions();
+        uint256 found;
+        for (uint256 i; i < pending.length; i++) {
+            EngineBlox.TxRecord memory r = acct.getTransaction(pending[i]);
+            if (r.params.operationType != BROADCASTER_UPDATE_OP) continue;
+            require(
+                keccak256(r.params.executionParams) == keccak256(abi.encode(address(controller), setup)),
+                "pending broadcaster update is not setup -> controller"
+            );
+            require(r.params.requester == owner, "broadcaster update not requested by owner");
+            reqId = pending[i];
+            found++;
+        }
+        require(found == 1, "expected exactly one pending broadcaster update");
+        EngineBlox.MetaTxParams memory p = acct.createMetaTxParams(
+            account,
+            ISecureOwnable.updateBroadcasterApprovalWithMetaTx.selector,
+            EngineBlox.TxAction.SIGN_META_APPROVE,
+            META_DEADLINE_SEC,
+            0,
+            owner
+        );
+        EngineBlox.MetaTransaction memory m = acct.generateUnsignedMetaTransactionForExisting(reqId, p);
+        vm.stopPrank();
+        m.signature = _sig(k.ownerPk, m.message);
+        vm.broadcast(k.setupPk);
+        acct.updateBroadcasterApprovalWithMetaTx(m);
+
+        address[] memory after_ = acct.getBroadcasters();
+        require(after_.length == 1 && after_[0] == address(controller), "controller is not sole broadcaster");
     }
 
     // ------------------------------------------------------------------ helpers

@@ -9,12 +9,12 @@
     "BasicFactory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
     "BasicAccountImpl": "0xcd82b509a099b69e612ebc8c20bbe9f900b17402"
   },
-  "sourceCommit": "see git log; Gate1 deployed from contracts/script/Gate1.s.sol",
+  "sourceCommit": "69b0cd1 (Gate2.s.sol run/finish) on top of main c54fb6d; Gate1 from 0a7b88d",
   "contracts": {
     "RecoverySwitch": "0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A",
-    "Controller": null,
-    "CreditFacility": null,
-    "TestToken": null
+    "Controller": "0x5111a84662C6671E3DDA0B915B66085765AaFAFe",
+    "CreditFacility": "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+    "TestToken": "0xf4c3064B16294b8783623406EF8e35b6A9257488"
   },
   "roles": {
     "owner": "0x434423df93BD1b1c703c6535f74b4244309aF207",
@@ -53,7 +53,19 @@
           "releaseTimeIST": "6/12/2026, 5:28:26 pm IST",
           "status": "PENDING"
         }
-      ]
+      ],
+      "broadcasters": [
+        "0x5111a84662C6671E3DDA0B915B66085765AaFAFe"
+      ],
+      "broadcasterUpdateTxId": 11,
+      "allowanceToFacility": "max (uint256)",
+      "pendingTxIdsAfterGate2": [
+        3,
+        4,
+        5
+      ],
+      "checkOriginationReady": "passes (5 Dec 20:43 IST, due = recovery release + 1h, signer = roles.borrowerSigner)",
+      "earliestOriginationIST": "5/12/2026, 6:15:55 pm IST"
     },
     "borrowerB": {
       "basicAccount": "0xbe4ca2cfb1006c291fe21ef3c9b44852e6e425f5",
@@ -76,7 +88,18 @@
           "releaseTimeIST": "6/12/2026, 5:28:28 pm IST",
           "status": "PENDING"
         }
-      ]
+      ],
+      "broadcasters": [
+        "0x5111a84662C6671E3DDA0B915B66085765AaFAFe"
+      ],
+      "broadcasterUpdateTxId": 10,
+      "allowanceToFacility": "max (uint256)",
+      "pendingTxIdsAfterGate2": [
+        3,
+        4
+      ],
+      "checkOriginationReady": "passes (5 Dec 20:43 IST, due = recovery release + 1h, signer = roles.borrowerSigner)",
+      "earliestOriginationIST": "5/12/2026, 6:17:36 pm IST"
     }
   },
   "accessControl": {
@@ -84,7 +107,10 @@
     "creditorRoleHash": "0x93932fb509ae2e46a53ce6a0d1e6536ab17e2379940d032077f3553a784ff2f3",
     "activateSelector": "0xb260c42a",
     "activateOperationType": "0xde3c58c1860abaa4cec1b4f449f92c8c09569f494d5aa79f8a8a40f734ca986c",
-    "note": "Creditor role may REQUEST + APPROVE activate(uint256); nobody holds CANCEL. Account getters are role-gated: read with from = roles.lender (holds PINKY_CREDITOR permanently)."
+    "note": "Creditor role may REQUEST + APPROVE activate(uint256); nobody holds CANCEL. Account getters are role-gated: read with from = roles.lender (holds PINKY_CREDITOR permanently).",
+    "operatorRole": "PINKY_OPERATOR",
+    "operatorRoleMember": "roles.borrowerSigner",
+    "setupBroadcasterRemoved": true
   },
   "txs": {
     "bridgeDepositSepolia": "0xbd43e49ab7b953391465dbb0ed92c2d4c049d44e70771e0aedbd0c3a6663db88",
@@ -102,6 +128,44 @@
     "accountB_queueRecovery": "0x919f44ca7acfb2292cd7b56327aaf0bc2bf281a5c758b237ec6258e786c28abf",
     "accountA_queueRecoveryLoan3": "0x3cf64fec236d00bee0daba9abae7c8de17c8158a13f1b430c494b66bdf4b8ab2",
     "accountA_queueRecoveryLoan4": "0x152b325d348a12a1c6faa58d675f5b809d4ca0f1901fba0f733be932fc2ac9d5",
-    "accountB_queueRecoveryLoan5": "0xa6c37277bdeebc619dcccf04718e4623570d09c7796ccf656ef05dab46d06221"
+    "accountB_queueRecoveryLoan5": "0xa6c37277bdeebc619dcccf04718e4623570d09c7796ccf656ef05dab46d06221",
+    "gate2_deployTestToken": "0x57df6edf3ee90ee88d5dd01cb627429d22d9ed984371392c381d52b3339b392f",
+    "gate2_deployCreditFacility": "0xcdc843c0f832e5250e914ec3af53d42fe5b32b64e1af65c2524695c63aaa841a",
+    "gate2_deployController": "0x292292e2deac631c5221cf0aa4cc2cd6eabcd8684516c58bf49f91505b70bcad",
+    "gate2_setController": "0xd5013ab08f284a8c33c9244d0656173f5374583753c4a2355eef31782460ba6b",
+    "gate2_accountA_guardConfig": "0x3cca27b04ad5cdeddecf95af53b7d25a306153f7b10b06ce9b7799a0c9de87ec",
+    "gate2_accountA_roleConfig": "0x3304655d35f0f7729f110c12857ff3b33ecc03b15f11d7708c720b917829cec9",
+    "gate2_accountA_approveFacility": "0x66cf343a2382168fca8d74e8aa59ed4cc27caa539593a975cd483781cbec5372",
+    "gate2_accountA_lockApproveRoles": "0xba9c7de8c31ea41d5199ac94e521d71d5bfb0b303829b91b434641e1635269bf",
+    "gate2_accountA_lockApproveWhitelist": "0x263115d9d5f8c4e534eaa4f236a0e594996265de761227e3ca9bd371e441a3e6",
+    "gate2_accountA_broadcasterUpdateRequest": "0x6d9dbbe6a74fd26026860ed3fb2176ff8cf6a01fbc647ec8a288b19e2cfb2084",
+    "gate2_accountB_guardConfig": "0x1ad04497959db6bb6adab23721b5997be2465b736a6ae7e18bce050b1c3621e4",
+    "gate2_accountB_roleConfig": "0xe6f1ca2578c5ce0fe54a47c76c564d86176c6a5d148d49cfc31e0e72099a250f",
+    "gate2_accountB_approveFacility": "0x70cd2ab6e73c9e3ecedde1976901d87ebeb8d390712812f389a2a46d70a61f88",
+    "gate2_accountB_lockApproveRoles": "0xfc172f5eddda8caa9e3edef7f71b58d8d008b3058a9193b6127ed39ee8d3edb0",
+    "gate2_accountB_lockApproveWhitelist": "0xe0bd2adf30caeb93b86944c274cf206f0e45336efea6ff6b8f3ca9421c097212",
+    "gate2_accountB_broadcasterUpdateRequest": "0x4a466445a866e285cf6c9025a8138d2aef5be61d042aed869032868e69c5b33f",
+    "gate2_accountA_broadcasterUpdateApproval": "0x59f8c2f04f9f74d8bf20bedcd0d723bf163b694479c1e20721be9bdb41db487f",
+    "gate2_accountB_broadcasterUpdateApproval": "0x2210568e943441d94f14bcc8dbdeaf80908b12cb786790c996937c9bbb537e30",
+    "fund_mintLender_1000pUSD": "0x1db399e4f19fa9c2d8f8fb0945a94136ad0824df1e76fcb525c814a8c2c6001a",
+    "fund_mintAccountA_30pUSD": "0x0e48a7310d6c22b24fc936477994a4793bf851ee7fe80b3d07e119b9dd88d608",
+    "fund_mintAccountB_30pUSD": "0xcfd656ba08ce0957d4d174e2b53e9bcd05803efb9c21a159668f704c0c1ae1cd",
+    "fund_lenderApproveFacility_max": "0xdbf3224543dd14c07dcdb354d3f2e9e922dbf9e2dc736c664bf5259a02722b2b",
+    "fund_borrowerSignerEth_0.0005": "0xbdab1ab5c07ff02920f61e9d4269dfeae818e63150c8f734f4ea838868d9bef2"
+  },
+  "testToken": {
+    "name": "Pinky Test USD",
+    "symbol": "pUSD",
+    "decimals": 6,
+    "minter": "roles.deployer",
+    "note": "TEST TOKEN, no value"
+  },
+  "fundingAfterGate2": {
+    "note": "Self-minted TEST TOKEN fixtures, not revenue. Verified 5 Dec 20:44 IST.",
+    "lender_pUSD": "1000.000000",
+    "accountA_pUSD": "30.000000 (starting equity fixture)",
+    "accountB_pUSD": "30.000000 (starting equity fixture)",
+    "lenderAllowanceToFacility": "max (uint256)",
+    "borrowerSigner_ETH": "0.0005"
   }
 }

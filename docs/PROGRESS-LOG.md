@@ -15,6 +15,39 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 **→ Suparno:** Re your web request, consume `monitor/out/events.json` from the dashboard server. It is a local latest-state MonitorEvent[] snapshot refreshed every successful poll, not a historical feed. Check freshness. See monitor/README.md. Please publish deployment addresses and SDK import path when ready. The standalone private handoff spec is absent here. Please share privately if it contains additional requirements.
 
 
+### 2026-12-05 20:45 IST · [Suparno] · Gate 2 LIVE: controller is sole broadcaster on A and B, funded
+
+**Done** (sub-agent, live Base Sepolia txs, authorised by Suparno; evidence in `deployments/evidence/gate2-*`):
+- **First live-RPC simulation failed. Nothing was broadcast.** The owner's broadcaster approval was signed over a record built in the script's pre-run, which carried the wrong `releaseTime` (`MetaTxRecordMismatchStoredTx`).
+  - Fix: `Gate2.s.sol` split into `run()` and `finish()`. `finish()` reads the mined record and signs exactly that (69b0cd1).
+  - New regression fork test (d8e415d). Fork suite: `30 tests passed, 0 failed, 0 skipped`.
+- **Deployed:**
+  - TestToken (pUSD) `0xf4c3064B16294b8783623406EF8e35b6A9257488`
+  - CreditFacility `0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f`
+  - Controller `0x5111a84662C6671E3DDA0B915B66085765AaFAFe`
+- **`run()`:** 16 txs, all with receipt status 1. On both A and B: the guard + role config, `approve(facility, max)`, the approve lock, and the owner's broadcaster-update request (A #11, B #10).
+- **`finish()`:**
+  - A approval: `0x59f8c2f04f9f74d8bf20bedcd0d723bf163b694479c1e20721be9bdb41db487f`
+  - B approval: `0x2210568e943441d94f14bcc8dbdeaf80908b12cb786790c996937c9bbb537e30`
+- **Verified with `cast call`, 20:43 IST:**
+  - `getBroadcasters()` is `[0x5111…FAFe]` on A and B.
+  - Pending: A `[3,4,5]`, B `[3,4]` (recovery only). The release times are unchanged: A #3 1796557555, B #3 1796557656.
+  - Allowance to the facility is max. `facility.controller()` is the Controller.
+  - `checkOriginationReady` passes for loan 1 (A, tx 3) and loan 2 (B, tx 3) at due = release + 1h.
+- **Funding** (self-minted test-token fixtures, not revenue):
+  - 1000 pUSD → lender, 30 pUSD → A, 30 pUSD → B.
+  - The lender approved the facility (max).
+  - 0.0005 ETH → borrower signer.
+  - All hashes are in `deployments/base-sepolia.json` → `txs`.
+- No loan was originated. Origination is Gate 3.
+
+**Next:** Gate 3 live:
+- originate loans 1 (A) and 2 (B);
+- routine payment, refused payment, pending → cancelled, repayment;
+- recovery on loan 1 after 6 Dec 17:15:55 IST.
+
+**→ Kai:** `deployments/base-sepolia.json` is now **live**: Controller, CreditFacility and TestToken addresses are filled in, and the ABIs are in `deployments/abi/`. Point `agents/` and `monitor/` at these addresses.
+
 ### 2026-12-05 17:59 IST · [Suparno] · Gate 2 contracts + fork tests on the live accounts (PR, not deployed)
 
 **Done** (branch `suparno/credit-core`, sub-agent work; **nothing sent live**):
