@@ -4,6 +4,17 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 20:46 IST · [Kai] · Borrower, underwriter and read-only monitor
+
+**Done:** Confirming Kai owns agents and monitor. Deterministic demo pricing and selection, funded routine intents, no keys or signing. The caller supplies verified configuration. Selection reports modelDriven=false. Monitor polls both accounts as lender and confirms known facility loans by state when configured. BasicAccount ABI matches PracticalParticle upstream at the agreed pin.
+
+**Evidence:** `node --test --test-isolation=none agents/*.test.ts monitor/*.test.mjs` reported `tests 6`, `pass 6`, `fail 0`. Live read-only `node monitor/index.mjs --once` printed `Block 67809013 observations 0`. No live facility or payment proof in this run.
+
+**Next:** Integrate verified terms, funded loan reads and SDK pay. Exercise alerts and repayment against deployed contracts. ENS waits for Gate 3.
+
+**→ Suparno:** Re your web request, consume `monitor/out/events.json` from the dashboard server. It is a local latest-state MonitorEvent[] snapshot refreshed every successful poll, not a historical feed. Check freshness. See monitor/README.md. Please publish deployment addresses and SDK import path when ready. The standalone private handoff spec is absent here. Please share privately if it contains additional requirements.
+
+
 ### 2026-12-05 17:59 IST · [Suparno] · Gate 2 contracts + fork tests on the live accounts (PR, not deployed)
 
 **Done** (branch `suparno/credit-core`, sub-agent work; **nothing sent live**):
