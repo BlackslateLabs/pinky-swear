@@ -90,7 +90,7 @@
         }
       ],
       "broadcasters": [
-        "0x5111a84662C6671E3DDA0B915B66085765AaFAFe"
+        "0x1Cfcf8A41F4d46F2fD0860cF775c86d3BD676bF4"
       ],
       "broadcasterUpdateTxId": 10,
       "allowanceToFacility": "max (uint256)",
@@ -99,7 +99,8 @@
         4
       ],
       "checkOriginationReady": "passes (5 Dec 20:43 IST, due = recovery release + 1h, signer = roles.borrowerSigner)",
-      "earliestOriginationIST": "5/12/2026, 6:17:36 pm IST"
+      "earliestOriginationIST": "5/12/2026, 6:17:36 pm IST",
+      "note": "Released after loan 2 was repaid (5 Dec 21:54 IST): the controller is no longer B's broadcaster. Re-adopt before any new loan on B."
     }
   },
   "accessControl": {
@@ -172,7 +173,9 @@
     "gate3.a05-collect-while-active": "0x4474c2874cb9a916378020f37ac7731b4335bf0ca34ada32aa54bc538e21500e",
     "gate3.a06-mark-escape.markEscape": "0xd34065ea959fabe8529d5a8274f253acdc26ee4ac235c167b5744ea1c01f936a",
     "gate3.a07-collect-before-recovery": "0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66",
-    "gate3.a08-spending-frozen": "0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e"
+    "gate3.a08-spending-frozen": "0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e",
+    "gate3.b12-release-request.updateBroadcasterRequest": "0x19464ec614f931a019dc63a74c4fd99d7627b2f3a2fbdd66af95b38e09adf67c",
+    "gate3.b13-release-approved.relayGovernance": "0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf"
   },
   "testToken": {
     "name": "Pinky Test USD",
@@ -210,7 +213,9 @@
     "gate3.a05-collect-while-active": "reverted (refused, expected)",
     "gate3.a06-mark-escape.markEscape": "success",
     "gate3.a07-collect-before-recovery": "reverted (refused, expected)",
-    "gate3.a08-spending-frozen": "reverted (refused, expected)"
+    "gate3.a08-spending-frozen": "reverted (refused, expected)",
+    "gate3.b12-release-request.updateBroadcasterRequest": "success",
+    "gate3.b13-release-approved.relayGovernance": "success"
   },
   "fixtures": {
     "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
@@ -257,7 +262,12 @@
         "recoveryTxId": 3
       },
       "story": "happy path: refusals, supplier 100, sensitive 25 to new vendor PENDING -> CANCELLED (account tx 12), fixture customer 200, repaid 110",
-      "stateAfterGate3Today": "REPAID (2), outstanding 0, account balance 120000000, activeLoanOf(B) = 0"
+      "stateAfterGate3Today": "REPAID (2), outstanding 0, account balance 120000000, activeLoanOf(B) = 0",
+      "release": {
+        "requestTxId": 14,
+        "newBroadcaster": "roles.setupBroadcaster",
+        "result": "controller removed via relayGovernance (allowed because activeLoanOf(B) = 0); B broadcasters = [setupBroadcaster], pending [3, 4]"
+      }
     }
   }
 }
