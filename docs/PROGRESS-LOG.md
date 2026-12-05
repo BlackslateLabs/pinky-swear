@@ -4,6 +4,12 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 23:35 IST · [Kai] · Release detection and monitor history
+
+**Done.** Added ACCOUNT_RELEASED and restartable recording. Agent and monitor tests passed 8/8. Live reads at blocks 67859951 and 67859990 returned four observations including B released and A escape #13. The dashboard snapshot path is unchanged.
+
+**Next.** Run `node monitor/index.mjs --record` from 17:10 IST on Dec 6 through recovery and the agent run. Archive out/history.json after reconciling receipts. Short-lived states can fall between polls.
+
 ### 2026-12-05 23:20 IST · [Kai] · Plan for recovery monitoring and the borrower demo
 
 **Done.** Reviewed the handoff against main at `4f55271` and PracticalParticle source at `a7fd898`. Base Sepolia block 67855486 gave three observations from `node monitor/index.mjs --once`. A has pending escape #13 and loan 1 DEFAULTED with 110 pUSD outstanding. B has loan 2 REPAID with zero outstanding. The monitor still needs to recognize B's release.
@@ -22,6 +28,7 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 **→ Suparno.** The rehearsal leaves A with 120 before loan 3 and 220 after funding. With 120 already available, our underwriter skips borrowing for a 100 order. Plan to show the original loan 2 selection as a replay, then show the agent executing an already funded loan 3. A fresh borrowing decision would require a different starting fixture.
 
 **Checks after every change.** Fetch and read the latest logs, use one Kai branch per task, rerun affected tests and consumer checks, and record results and blockers here. Before each draft PR, rebase on main, rerun checks, review the staged diff for private or fork data and verify the PR. Humans rebase-merge. At closeout, compare the manifest, receipts, monitor history, transcript, dashboard and README. Report remaining gaps, confirm feedback form ownership and leave time for the 2–4 minute video and 22:30 submission deadline.
+
 
 ### 2026-12-05 22:59 IST · [Suparno] · README + FEEDBACK.md for submission; tomorrow's txs record themselves
 
