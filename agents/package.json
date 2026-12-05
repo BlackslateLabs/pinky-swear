@@ -1,0 +1,8 @@
+{
+  "name": "@pinky-swear/agents",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.ts"
+  }
+}
