@@ -4,6 +4,14 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 03:12 IST · [Kai] · Loan selection and borrower rehearsal
+
+**Done.** Reproduced offer B at Base Sepolia block 67860499 in agents/evidence/selection.json. This is the original order replay with demo pricing and modelDriven false. The Loan 3 runner uses the SDK and checks funded terms, cancellation and repayment. See agents/README.md.
+
+**Fork only.** Recovery closed loan 1. Loan 3 started with 220 pUSD. Supplier #14 completed, unknown vendor returned RecipientNotAllowed, review #15 was cancelled, repayment #16 completed. Final read printed `fork Loan 3 REPAID balance 210000000 outstanding 0`. Duplicate review and early repayment stopped. An idle fork initially expired a signature. The runner now mines a local block before signing. SDK tests and typecheck passed.
+
+**Next / Suparno.** Coordinate the live steps after activation. Use one checkout throughout. Record printed hashes with agent.* labels, including a separate lookup for the review registration receipt if needed. The simulated refusal has no hash. Capture is manual.
+
 ### 2026-12-05 23:35 IST · [Kai] · Release detection and monitor history
 
 **Done.** Added ACCOUNT_RELEASED and restartable recording. Agent and monitor tests passed 8/8. Live reads at blocks 67859951 and 67859990 returned four observations including B released and A escape #13. The dashboard snapshot path is unchanged.

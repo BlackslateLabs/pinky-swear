@@ -20,6 +20,7 @@ export type Selection = {
 
 // Borrower agent -> sdk. The agent states *what* it wants to pay; it never builds calldata.
 export type PaymentIntent = {
+  review?: boolean;
   loanId: number;
   recipient: string;
   amount: string;

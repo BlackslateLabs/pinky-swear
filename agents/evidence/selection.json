@@ -1,0 +1,50 @@
+{
+  "description": "Loan 2 replay. Order, starting cash and pricing are demo fixtures. Replay uses origination time and assumes offers expire at maturity. Supplier permission, cap and funded terms checked at the recorded block.",
+  "chainId": 84532,
+  "block": "67860499",
+  "blockHash": "0xdbb8c89e046c6d5d60b3a1e943b9cbcb41e4adf5690c391ccf4d9b296b2534af",
+  "loanId": 2,
+  "decisionTime": 1796485641,
+  "order": {
+    "revenue": "200000000",
+    "balance": "30000000",
+    "cost": "100000000",
+    "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
+    "token": "0xf4c3064B16294b8783623406EF8e35b6A9257488"
+  },
+  "offers": [
+    {
+      "facility": "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+      "token": "0xf4c3064B16294b8783623406EF8e35b6A9257488",
+      "allowedRecipients": [
+        "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f"
+      ],
+      "routineCap": "100000000",
+      "termSec": 88959,
+      "expiresAt": 1796574600,
+      "offerId": "A",
+      "totalDue": "105000000",
+      "reserve": "50000000",
+      "principal": "100000000"
+    },
+    {
+      "facility": "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+      "token": "0xf4c3064B16294b8783623406EF8e35b6A9257488",
+      "allowedRecipients": [
+        "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f"
+      ],
+      "routineCap": "100000000",
+      "termSec": 88959,
+      "expiresAt": 1796574600,
+      "offerId": "B",
+      "totalDue": "110000000",
+      "reserve": "30000000",
+      "principal": "100000000"
+    }
+  ],
+  "selection": {
+    "offerId": "B",
+    "modelDriven": false,
+    "rationale": "Supplier needs 100000000 base units. A permits 80000000 after reserve, ineligible. B permits 100000000 after reserve, eligible. Lowest feasible fee is 10000000."
+  }
+}
