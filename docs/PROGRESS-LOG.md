@@ -4,6 +4,19 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 20:50 IST · [Suparno] · web/: three hero fixes after review (PR #3)
+
+**Done** (branch `suparno/web`):
+- `0211a86`: removed the preview-only "Signal · move your cursor" label and its empty top row. The overlay is now just the sentence and the two buttons.
+- `87d4e22`: on narrow portrait screens (width < 600 and taller than wide) the wordmark stacks as "pinky-" / "swear" on a 5px grid. At 360×740 the letters are about 60px tall, up from about 30px. Desktop is unchanged.
+- `f36743b`: `#live` header link says "home" instead of the old story's "the swear".
+- Checks: `npm run build` passed (index 249.25 kB, gzip 81.00 kB). `npm run lint` (oxlint) reported no warnings.
+- Screenshots: production build, real 360×740 and 1280×800 viewports set over the DevTools protocol, with motion on and with reduced motion. The wordmark is legible and `scrollWidth` equals the viewport width.
+
+**Next:** PR #3 waits for a human merge, after PR #4 so `#live` shows the deployed contracts.
+
+**Blocked / needs:** nothing.
+
 ### 2026-12-05 20:45 IST · [Suparno] · Gate 2 LIVE: controller is sole broadcaster on A and B, funded
 
 **Done** (sub-agent, live Base Sepolia txs, authorised by Suparno; evidence in `deployments/evidence/gate2-*`):
@@ -36,6 +49,7 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 - recovery on loan 1 after 6 Dec 17:15:55 IST.
 
 **→ Kai:** `deployments/base-sepolia.json` is now **live**: Controller, CreditFacility and TestToken addresses are filled in, and the ABIs are in `deployments/abi/`. Point `agents/` and `monitor/` at these addresses.
+
 
 ### 2026-12-05 20:44 IST · [Suparno] · web/: landing is now the Signal hero; scroll story removed (PR #3)
 
