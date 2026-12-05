@@ -37,6 +37,34 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 **→ Kai:** `deployments/base-sepolia.json` is now **live**: Controller, CreditFacility and TestToken addresses are filled in, and the ABIs are in `deployments/abi/`. Point `agents/` and `monitor/` at these addresses.
 
+### 2026-12-05 20:44 IST · [Suparno] · web/: landing is now the Signal hero; scroll story removed (PR #3)
+
+**Done** (branch `suparno/web`, rebased on `main` after Gate 2):
+- **Dropped the hand/scroll story** in its own commit: `Landing`, `hands.ts`, the thread, dots and captions, and `the-swear.html`. `#live` is untouched.
+- **Landing = Signal hero**, ported from section 3 of `web/design-reference/hero-previews.html`:
+  - A full-screen canvas of pink glyphs (`# + * :`). It springs into the "pinky-swear" wordmark (5.2 s), then a pulse line, a ring and drifting dust (3.2 s each), on a loop.
+  - The cursor or a finger scatters the glyphs. Fast glyphs turn into a pale `·`, and trails come from a 0.55-alpha background fill.
+  - The overlay matches the reference: the label top-right, one sentence bottom-left, and two buttons ("See it live" → `#live`, "GitHub").
+  - The code is split into modules in `web/src/landing/signal/`: `engine.ts`, `shapes.ts`, `pointer.ts` and `field.ts`.
+  - The loop pauses when the hero is off-screen or the tab is hidden, and DPR is capped at 2.
+  - Targets rebuild on resize, on a 7px grid below 600px and 9px above.
+  - Sora 800 is loaded before the wordmark is sampled.
+  - Reduced motion draws the settled wordmark once and redraws it on resize.
+- **Checks** (`web/`):
+  - `npm run build`: `tsc -b && vite build` passed, `✓ 1309 modules transformed`, `index` 249.28 kB (gzip 80.98 kB), lazy `Live` 338.54 kB (gzip 91.76 kB).
+  - `npm run lint` (oxlint): exit 0, no warnings.
+- **Rendering** (headless Chrome over DevTools, 1280×800 and 360×740):
+  - Headless rAF is unreliable, so a harness imported `signal/field.ts` and stepped frames by hand at a fixed 60 fps clock.
+  - Screenshots of each phase: the wordmark at 3.5 s, pulse at 8 s, ring at 11.5 s, dust at 14.5 s, and the re-formed wordmark at 19.5 s.
+  - A cursor scatter (synthetic pointer events) and the reduced-motion still from the production build.
+  - No horizontal scroll at 360px. `document.fonts.check('800 64px Sora')` returned true.
+  - The production loop animates: consecutive canvas samples differ once the tab is in front.
+
+**Next:** Live page picks up Controller, CreditFacility and TestToken as soon as the live Gate 2 run fills their addresses.
+
+**Blocked / needs:** nothing.
+
+
 ### 2026-12-05 18:10 IST · [Suparno] · web/: landing story + #live status page (branch `suparno/web`)
 
 **Done:**
