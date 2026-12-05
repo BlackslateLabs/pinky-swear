@@ -4,6 +4,12 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 23:35 IST · [Kai] · Release detection and monitor history
+
+**Done.** Added ACCOUNT_RELEASED and restartable recording. Agent and monitor tests passed 8/8. Live reads at blocks 67859951 and 67859990 returned four observations including B released and A escape #13. The dashboard snapshot path is unchanged.
+
+**Next.** Run `node monitor/index.mjs --record` from 17:10 IST on Dec 6 through recovery and the agent run. Archive out/history.json after reconciling receipts. Short-lived states can fall between polls.
+
 ### 2026-12-05 22:59 IST · [Suparno] · README + FEEDBACK.md for submission; tomorrow's txs record themselves
 
 **Done** (branch `suparno/readme-feedback`):

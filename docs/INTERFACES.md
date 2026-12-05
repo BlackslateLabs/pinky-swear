@@ -111,7 +111,7 @@ Implemented by `sdk/` (`import { pay, readLoan } from "../sdk/index.ts"`); see `
 type MonitorEvent = {
   at: number;                  // unix seconds
   account: string;
-  kind: "ESCAPE_ATTEMPT" | "RECOVERY_MATURED" | "LOAN_STATE" | "SENSITIVE_PENDING";
+  kind: "ESCAPE_ATTEMPT" | "RECOVERY_MATURED" | "LOAN_STATE" | "SENSITIVE_PENDING" | "ACCOUNT_RELEASED";
   bloxTxId?: number;
   loanId?: number;
   detail: string;
