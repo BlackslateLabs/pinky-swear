@@ -10,6 +10,7 @@ import {GuardControllerDefinitions as GCD} from
     "@bloxchain/contracts/core/execution/lib/definitions/GuardControllerDefinitions.sol";
 import {RuntimeRBACDefinitions as RRD} from
     "@bloxchain/contracts/core/access/lib/definitions/RuntimeRBACDefinitions.sol";
+import {SharedValidation} from "@bloxchain/contracts/core/lib/utils/SharedValidation.sol";
 import {Gate2} from "../script/Gate2.s.sol";
 import {RecoverySwitch} from "../src/RecoverySwitch.sol";
 import {TestToken} from "../src/TestToken.sol";
@@ -71,7 +72,7 @@ contract Gate2ForkTest is Test {
 
         gate = new Gate2();
         d = gate.deploy(k, SW);
-        gate.adopt(k, d, A);
+        _adoptTwoRuns(A);
 
         // Deterministic clock: the earliest moment loans on A (tx 3) and B (tx 3) may be originated,
         // i.e. recovery matures exactly RECOVERY_MARGIN before an escape started now could complete.
@@ -94,6 +95,15 @@ contract Gate2ForkTest is Test {
     }
 
     // ================================================================ helpers
+
+    /// Mirrors the live procedure: run() mines the request, finish() runs later in a new block
+    /// at a later timestamp and must read the stored record from chain.
+    function _adoptTwoRuns(address account) internal returns (uint256 reqId) {
+        reqId = gate.adopt(k, d, account);
+        vm.roll(block.number + 5);
+        vm.warp(block.timestamp + 47);
+        assertEq(gate.finishAdoption(k, d.controller, account), reqId);
+    }
 
     function _releaseA() internal returns (uint256) {
         vm.prank(lender);
@@ -212,10 +222,41 @@ contract Gate2ForkTest is Test {
     }
 
     function test_Adoption_BothLiveAccounts() public {
-        gate.adopt(k, d, B);
+        _adoptTwoRuns(B);
         vm.prank(lender);
         uint256 rel = BasicAccount(payable(B)).getTransaction(B_LOAN2_RECOVERY_TX).releaseTime;
         d.controller.checkOriginationReady(B, 2, B_LOAN2_RECOVERY_TX, uint64(rel + 1 hours), borrower);
+    }
+
+    /// Regression for the live-RPC simulation failure (5 Dec 18:30 IST): a meta approval built
+    /// from a record created at one timestamp is rejected once the real request is mined at a
+    /// different one; finishAdoption() (reading the stored record) succeeds.
+    function test_Adoption_StaleRecordRejected_FinishReadsStoredRecord() public {
+        BasicAccount acct = BasicAccount(payable(B));
+        uint256 snap = vm.snapshotState();
+        // "script pre-run": request at T0, approval built + signed from that local record
+        uint256 reqId = gate.adopt(k, d, B);
+        EngineBlox.MetaTransaction memory stale = _ownerBroadcasterApprovalMeta(B, reqId);
+        vm.prank(lender);
+        uint256 staleRelease = acct.getTransaction(reqId).releaseTime;
+        // "real chain": the same request is mined a few blocks / seconds later
+        vm.revertToState(snap);
+        vm.roll(block.number + 3);
+        vm.warp(block.timestamp + 12);
+        assertEq(gate.adopt(k, d, B), reqId);
+        vm.prank(lender);
+        assertEq(acct.getTransaction(reqId).releaseTime, staleRelease + 12);
+
+        vm.prank(setup);
+        vm.expectRevert(abi.encodeWithSelector(SharedValidation.MetaTxRecordMismatchStoredTx.selector, reqId));
+        acct.updateBroadcasterApprovalWithMetaTx(stale);
+
+        vm.roll(block.number + 2);
+        vm.warp(block.timestamp + 30);
+        assertEq(gate.finishAdoption(k, d.controller, B), reqId);
+        address[] memory b = acct.getBroadcasters();
+        assertEq(b.length, 1);
+        assertEq(b[0], address(d.controller));
     }
 
     function test_PendingRecoveryRequest_StillApprovableAfterAdoption() public {
