@@ -86,24 +86,9 @@ header.top nav a:focus-visible {
   inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: clamp(70px, 9vh, 90px) max(5vw, 18px) clamp(26px, 6vh, 56px);
   pointer-events: none;
-}
-.top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.top-row .mark {
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.01em;
-}
-.lab {
-  font: 500 13px var(--mono);
-  color: #a07a8c;
 }
 .bottom {
   display: flex;

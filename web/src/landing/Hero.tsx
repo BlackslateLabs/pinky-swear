@@ -91,12 +91,6 @@ export function Hero() {
             aria-label="A field of pink glyphs that keeps forming the wordmark, a pulse and a ring, and scatters around the cursor"
           />
           <div className="over">
-            <div className="top-row">
-              <div className="mark" style={{ visibility: 'hidden' }} aria-hidden="true">
-                pinky-swear
-              </div>
-              <div className="lab">Signal · move your cursor</div>
-            </div>
             <div className="bottom">
               <p>Short-term credit for AI agents. Their own wallet keeps the promise.</p>
               <div className="btns">
