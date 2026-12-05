@@ -85,7 +85,7 @@ export function Hero() {
         </a>
       </header>
       <main>
-        <section className="hero" ref={heroRef}>
+        <section className="signal" ref={heroRef}>
           <canvas
             ref={canvasRef}
             aria-label="A field of pink glyphs that keeps forming the wordmark, a pulse and a ring, and scatters around the cursor"
