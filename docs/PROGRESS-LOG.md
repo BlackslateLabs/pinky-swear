@@ -12,6 +12,12 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 **Next / Suparno.** Coordinate the live steps after activation. Use one checkout throughout. Record printed hashes with agent.* labels, including a separate lookup for the review registration receipt if needed. The simulated refusal has no hash. Capture is manual.
 
+### 2026-12-06 03:12 IST · [Kai] · Monitor and borrower feedback
+
+**Done.** Appended our experience decoding pending requests, recognizing release and checking cancellation to FEEDBACK.md. Checked the getter permissions against PracticalParticle a7fd898 and the cancellation path on the local fork. Existing feedback is preserved.
+
+**Next.** Include the merged file link in the builder form and confirm completion in the submission.
+
 ### 2026-12-05 23:35 IST · [Kai] · Release detection and monitor history
 
 **Done.** Added ACCOUNT_RELEASED and restartable recording. Agent and monitor tests passed 8/8. Live reads at blocks 67859951 and 67859990 returned four observations including B released and A escape #13. The dashboard snapshot path is unchanged.
