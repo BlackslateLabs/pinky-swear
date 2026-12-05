@@ -4,6 +4,24 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 21:54 IST · [Suparno] · Gate 3: rules taken off B after repayment; #5 ready, recovery is a new PR on 6 Dec
+
+**Done (live, Base Sepolia):**
+- **B released.** Loan 2 is repaid, so `activeLoanOf(B) = 0` and the controller will relay owner governance again.
+  - The owner requested a broadcaster update to the setup wallet (B record 14): tx `0x19464ec614f931a019dc63a74c4fd99d7627b2f3a2fbdd66af95b38e09adf67c`.
+  - The controller relayed the owner's signed approval without the 24-hour wait: tx `0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf`.
+  - Both receipts have status 1.
+  - Direct reads afterwards: B's broadcasters are `[0x1Cfc…6bF4]` (setup), B's pending list is [3, 4], and B holds 120 pUSD. A is unchanged (controller only).
+- Rehearsed on an anvil fork first (fork result, not evidence).
+- **Decision (Suparno):** leave A's escape request (record 13) pending. It may complete after 6 Dec 21:24:56 IST, after the lender has collected.
+
+**Next:**
+- #5 is ready for a rebase merge.
+- 6 Dec, 17:16–21:24 IST: `PHASE=tomorrow` (recovery and collection on A), in its own PR.
+- Then `sdk/` for Kai.
+
+**→ Kai:** B no longer has the controller. Your monitor should show B as released, not as an escape: there's no loan on B.
+
 ### 2026-12-05 21:44 IST · [Suparno] · Rebase merges only; Kai's #6 re-opened as #7
 
 **Done:**
@@ -19,6 +37,7 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 **Next:** after #7 merges, close #6.
 
 **→ Kai:** please use `git rebase origin/main` + `git push --force-with-lease` on your own branches from now on, instead of merging `main` in. Details are in the new Git workflow lines of `docs/CLAUDE.md`.
+
 
 ### 2026-12-05 21:27 IST · [Suparno] · Gate 3 live, today's phase: loan 2 repaid, loan 1 defaulted by an escape attempt
 
