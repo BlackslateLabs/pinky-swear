@@ -56,12 +56,13 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 - **Checks** (`web/`):
   - `npm run build`: `tsc -b && vite build` passed, `✓ 1306 modules transformed`, `index` 252.15 kB (gzip 81.91 kB), lazy `Live` chunk 338.54 kB (gzip 91.76 kB).
   - `npm run lint` (oxlint): exit 0, no warnings.
+- **Redrawn hands (follow-up commit):** ported the final art from the updated `the-swear.html`: a 3-joint pinky chain, interlocking pinkies and the new timing. Frames at `?p=0.18 / 0.25 / 0.45 / 0.92` match the reference in headless Chrome at 1280 and 360, and build and lint still pass.
 - **Rendering:** checked in headless Chrome through DevTools at 360×740 and 1280×900.
   - No horizontal scroll on either page at 360px (`scrollWidth` = `clientWidth`).
   - Captions and the owe counter step correctly through the scroll (e.g. "lent $44" at 45%, "owes $110" at 62%).
   - `#live` loads its data without RPC errors at both widths.
 
-**Next:** Swap in the new hand art when it lands. Show controller adoption and facility state once `deployments/base-sepolia.json` has those addresses.
+**Next:** Show controller adoption and facility state once `deployments/base-sepolia.json` has those addresses.
 
 **Blocked / needs:** nothing.
 
