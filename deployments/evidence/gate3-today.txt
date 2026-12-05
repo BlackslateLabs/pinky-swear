@@ -1,0 +1,76 @@
+== b01-originate
+state (0 NONE 1 ACTIVE 2 REPAID 3 DEFAULTED 4 CLOSED) 1
+outstanding 110000000
+account balance 130000000
+b01-originate: tx 0xa5f3f5f34a3ba03970efd07e9a75783167840dcc1205f628fc00958148b3f657 status 0x1  originate((uint256,address,uint256,uint256,uint256,uint64,uint256,address,address[],uint256))
+== REFUSED? b02-unknown-recipient
+local check: reverts with RecipientNotAllowed(address)
+b02-unknown-recipient: tx 0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd status 0x0 (0x0 = refused on chain)
+== REFUSED? b03-direct-to-account-not-broadcaster
+local check: reverts (Error: server returned an error response: error code 3: execution reverted, data: "0xf37a34420000000000000000000000001cfcf8a41f4d46f2fd0860cf775c86d3bd676bf4" )
+b03-direct-to-account-not-broadcaster: tx 0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313 status 0x0 (0x0 = refused on chain)
+== REFUSED? b04-over-routine-cap
+local check: reverts with OverRoutineCap(uint256,uint256)
+b04-over-routine-cap: tx 0xc4003e2fb3892cea541fe50cd2cd287359e8c00dd3cb8888b3f28cc4e2e3bab2 status 0x0 (0x0 = refused on chain)
+== b05-pay-supplier
+relayed; account bloxTxId 11
+state (0 NONE 1 ACTIVE 2 REPAID 3 DEFAULTED 4 CLOSED) 1
+outstanding 110000000
+account balance 30000000
+b05-pay-supplier: tx 0xfe5f42de20463bce67900e6e4ce3b50810a1f4f50b9e297dc7e4bf3f8ffc2048 status 0x1  relayPayment(uint256,((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))
+== REFUSED? b06-breaks-reserve
+local check: reverts with ReserveViolation(uint256,uint256)
+b06-breaks-reserve: tx 0x586eb8cd2d9debaf4b50a959244463f3b00be80b297e9962f5212323c5382f61 status 0x0 (0x0 = refused on chain)
+== b07-sensitive-request
+sensitive request PENDING; bloxTxId 12
+b07-sensitive-request: tx 0x07d4fbbb05f0c339a69fc2cad4be16863dd1322c3ebae21eeb6d84562eb1ceb8 status 0x1  executeWithTimeLock(address,uint256,bytes4,bytes,uint256,bytes32)
+b07-sensitive-request: tx 0x14aae40fee06a0b43f08232b25a79a74efc80e92d0f413b210e7b5e65fb98171 status 0x1  registerSensitive(uint256,uint256)
+== b08-sensitive-cancel
+sensitive request CANCELLED; bloxTxId 12
+b08-sensitive-cancel: tx 0x88a980b6b6439620505a641ea3bf185620639a88971ceacddc4cf62c71f05b1d status 0x1  cancelTimeLockExecution(uint256)
+b08-sensitive-cancel: tx 0x89a944459189911ef2aac07396c4ae5533474134d67f690d389b4ad73fda5bf2 status 0x1  reportSensitiveCancelled(uint256,uint256)
+== b09-fixture-customer-pays
+fixture mint; balance now 230000000
+b09-fixture-customer-pays: tx 0x3f745adf3d680991c831693cdbd5a477532d2375cb2139b828aa96a417f9bf12 status 0x1  mint(address,uint256)
+== REFUSED? b10-overpay
+local check: reverts with ExceedsOutstanding(uint256,uint256)
+b10-overpay: tx 0x59993a87957e276eb90c7f204533db56e32c3c1835d64b393e4cd533170bb04b status 0x0 (0x0 = refused on chain)
+== b11-repay
+relayed; account bloxTxId 13
+state (0 NONE 1 ACTIVE 2 REPAID 3 DEFAULTED 4 CLOSED) 2
+outstanding 0
+account balance 120000000
+b11-repay: tx 0x7437a586bb47c1cf3eb1fdda21c3e57fc3eb8e996c92138b6cbe723d46acc2f8 status 0x1  relayPayment(uint256,((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))
+== a01-originate
+state (0 NONE 1 ACTIVE 2 REPAID 3 DEFAULTED 4 CLOSED) 1
+outstanding 110000000
+account balance 130000000
+a01-originate: tx 0x745a3579250bf82acfff708f988480ce8b7fd1a1a499c6e61bf4dbaec282ef5a status 0x1  originate((uint256,address,uint256,uint256,uint256,uint64,uint256,address,address[],uint256))
+== a02-pay-supplier
+relayed; account bloxTxId 12
+state (0 NONE 1 ACTIVE 2 REPAID 3 DEFAULTED 4 CLOSED) 1
+outstanding 110000000
+account balance 30000000
+a02-pay-supplier: tx 0xd554e695225434d57276f71b829aecbfb71a2c8bc108636e58c9a923b7c1008b status 0x1  relayPayment(uint256,((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))
+== a03-escape-request
+escape request PENDING; bloxTxId 13
+a03-escape-request: tx 0xe981322cc6e93fee493efccff3623bf6cbc733887933e8a1967b3c380e58bf62 status 0x1  updateBroadcasterRequest(address,address)
+== REFUSED? a04-fast-escape-refused
+local check: reverts with CovenantActive(address,uint256)
+a04-fast-escape-refused: tx 0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35 status 0x0 (0x0 = refused on chain)
+== REFUSED? a05-collect-while-active
+local check: reverts with WrongState(uint256,uint8)
+a05-collect-while-active: tx 0x4474c2874cb9a916378020f37ac7731b4335bf0ca34ada32aa54bc538e21500e status 0x0 (0x0 = refused on chain)
+== a06-mark-escape
+state (0 NONE 1 ACTIVE 2 REPAID 3 DEFAULTED 4 CLOSED) 3
+outstanding 110000000
+account balance 30000000
+a06-mark-escape: tx 0xd34065ea959fabe8529d5a8274f253acdc26ee4ac235c167b5744ea1c01f936a status 0x1  markEscape(uint256,uint256)
+== REFUSED? a07-collect-before-recovery
+local check: reverts with SwitchNotActive(address,uint256)
+a07-collect-before-recovery: tx 0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66 status 0x0 (0x0 = refused on chain)
+== REFUSED? a08-spending-frozen
+local check: reverts with WrongLoanState(uint256)
+a08-spending-frozen: tx 0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e status 0x0 (0x0 = refused on chain)
+escape request on A: bloxTxId 13
+== today done
