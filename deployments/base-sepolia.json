@@ -151,7 +151,28 @@
     "fund_mintAccountA_30pUSD": "0x0e48a7310d6c22b24fc936477994a4793bf851ee7fe80b3d07e119b9dd88d608",
     "fund_mintAccountB_30pUSD": "0xcfd656ba08ce0957d4d174e2b53e9bcd05803efb9c21a159668f704c0c1ae1cd",
     "fund_lenderApproveFacility_max": "0xdbf3224543dd14c07dcdb354d3f2e9e922dbf9e2dc736c664bf5259a02722b2b",
-    "fund_borrowerSignerEth_0.0005": "0xbdab1ab5c07ff02920f61e9d4269dfeae818e63150c8f734f4ea838868d9bef2"
+    "fund_borrowerSignerEth_0.0005": "0xbdab1ab5c07ff02920f61e9d4269dfeae818e63150c8f734f4ea838868d9bef2",
+    "gate3.b01-originate.originate": "0xa5f3f5f34a3ba03970efd07e9a75783167840dcc1205f628fc00958148b3f657",
+    "gate3.b02-unknown-recipient": "0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd",
+    "gate3.b03-direct-to-account-not-broadcaster": "0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313",
+    "gate3.b04-over-routine-cap": "0xc4003e2fb3892cea541fe50cd2cd287359e8c00dd3cb8888b3f28cc4e2e3bab2",
+    "gate3.b05-pay-supplier.relayPayment": "0xfe5f42de20463bce67900e6e4ce3b50810a1f4f50b9e297dc7e4bf3f8ffc2048",
+    "gate3.b06-breaks-reserve": "0x586eb8cd2d9debaf4b50a959244463f3b00be80b297e9962f5212323c5382f61",
+    "gate3.b07-sensitive-request.executeWithTimeLock": "0x07d4fbbb05f0c339a69fc2cad4be16863dd1322c3ebae21eeb6d84562eb1ceb8",
+    "gate3.b07-sensitive-request.registerSensitive": "0x14aae40fee06a0b43f08232b25a79a74efc80e92d0f413b210e7b5e65fb98171",
+    "gate3.b08-sensitive-cancel.cancelTimeLockExecution": "0x88a980b6b6439620505a641ea3bf185620639a88971ceacddc4cf62c71f05b1d",
+    "gate3.b08-sensitive-cancel.reportSensitiveCancelled": "0x89a944459189911ef2aac07396c4ae5533474134d67f690d389b4ad73fda5bf2",
+    "gate3.b09-fixture-customer-pays.mint": "0x3f745adf3d680991c831693cdbd5a477532d2375cb2139b828aa96a417f9bf12",
+    "gate3.b10-overpay": "0x59993a87957e276eb90c7f204533db56e32c3c1835d64b393e4cd533170bb04b",
+    "gate3.b11-repay.relayPayment": "0x7437a586bb47c1cf3eb1fdda21c3e57fc3eb8e996c92138b6cbe723d46acc2f8",
+    "gate3.a01-originate.originate": "0x745a3579250bf82acfff708f988480ce8b7fd1a1a499c6e61bf4dbaec282ef5a",
+    "gate3.a02-pay-supplier.relayPayment": "0xd554e695225434d57276f71b829aecbfb71a2c8bc108636e58c9a923b7c1008b",
+    "gate3.a03-escape-request.updateBroadcasterRequest": "0xe981322cc6e93fee493efccff3623bf6cbc733887933e8a1967b3c380e58bf62",
+    "gate3.a04-fast-escape-refused": "0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35",
+    "gate3.a05-collect-while-active": "0x4474c2874cb9a916378020f37ac7731b4335bf0ca34ada32aa54bc538e21500e",
+    "gate3.a06-mark-escape.markEscape": "0xd34065ea959fabe8529d5a8274f253acdc26ee4ac235c167b5744ea1c01f936a",
+    "gate3.a07-collect-before-recovery": "0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66",
+    "gate3.a08-spending-frozen": "0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e"
   },
   "testToken": {
     "name": "Pinky Test USD",
@@ -167,5 +188,76 @@
     "accountB_pUSD": "30.000000 (starting equity fixture)",
     "lenderAllowanceToFacility": "max (uint256)",
     "borrowerSigner_ETH": "0.0005"
+  },
+  "gate3TxStatus": {
+    "gate3.b01-originate.originate": "success",
+    "gate3.b02-unknown-recipient": "reverted (refused, expected)",
+    "gate3.b03-direct-to-account-not-broadcaster": "reverted (refused, expected)",
+    "gate3.b04-over-routine-cap": "reverted (refused, expected)",
+    "gate3.b05-pay-supplier.relayPayment": "success",
+    "gate3.b06-breaks-reserve": "reverted (refused, expected)",
+    "gate3.b07-sensitive-request.executeWithTimeLock": "success",
+    "gate3.b07-sensitive-request.registerSensitive": "success",
+    "gate3.b08-sensitive-cancel.cancelTimeLockExecution": "success",
+    "gate3.b08-sensitive-cancel.reportSensitiveCancelled": "success",
+    "gate3.b09-fixture-customer-pays.mint": "success",
+    "gate3.b10-overpay": "reverted (refused, expected)",
+    "gate3.b11-repay.relayPayment": "success",
+    "gate3.a01-originate.originate": "success",
+    "gate3.a02-pay-supplier.relayPayment": "success",
+    "gate3.a03-escape-request.updateBroadcasterRequest": "success",
+    "gate3.a04-fast-escape-refused": "reverted (refused, expected)",
+    "gate3.a05-collect-while-active": "reverted (refused, expected)",
+    "gate3.a06-mark-escape.markEscape": "success",
+    "gate3.a07-collect-before-recovery": "reverted (refused, expected)",
+    "gate3.a08-spending-frozen": "reverted (refused, expected)"
+  },
+  "fixtures": {
+    "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
+    "newVendor": "0x5eA7e2bCba32A83950a56Df93BAfFE613e736320",
+    "note": "Receive-only test wallets we generated. Payments to them are fixtures; 'customer payments' are self-minted pUSD (fixtureMint), never revenue."
+  },
+  "loans": {
+    "1": {
+      "account": "borrowerA",
+      "terms": {
+        "principal": "100000000",
+        "totalDue": "110000000",
+        "reserve": "30000000",
+        "routineCap": "100000000",
+        "allowedRecipients": [
+          "fixtures.supplier"
+        ],
+        "dueTime": 1796558400,
+        "dueTimeIST": "6/12/2026, 5:30:00 pm IST",
+        "recoveryTxId": 3
+      },
+      "story": "default + recovery: paid supplier 100, owner requested escape (account tx 13), markEscape -> DEFAULTED",
+      "stateAfterGate3Today": "DEFAULTED (3), outstanding 110000000, account balance 30000000",
+      "escapeRequest": {
+        "txId": 13,
+        "releaseTime": 1796572496,
+        "releaseTimeIST": "6/12/2026, 9:24:56 pm IST",
+        "newBroadcaster": "roles.setupBroadcaster"
+      },
+      "collectWindowIST": "6 Dec 17:15:55 (recovery tx 3 matures) to 21:24:56 (escape could complete)"
+    },
+    "2": {
+      "account": "borrowerB",
+      "terms": {
+        "principal": "100000000",
+        "totalDue": "110000000",
+        "reserve": "30000000",
+        "routineCap": "100000000",
+        "allowedRecipients": [
+          "fixtures.supplier"
+        ],
+        "dueTime": 1796574600,
+        "dueTimeIST": "6/12/2026, 10:00:00 pm IST",
+        "recoveryTxId": 3
+      },
+      "story": "happy path: refusals, supplier 100, sensitive 25 to new vendor PENDING -> CANCELLED (account tx 12), fixture customer 200, repaid 110",
+      "stateAfterGate3Today": "REPAID (2), outstanding 0, account balance 120000000, activeLoanOf(B) = 0"
+    }
   }
 }
