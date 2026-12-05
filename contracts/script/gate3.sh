@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Gate 3 runbook: the live demo flows, in order.
+#
+#   RPC=<url> PHASE=today    bash script/gate3.sh   # loans, payments, refusals, sensitive, repay, escape, default
+#   RPC=<url> PHASE=tomorrow bash script/gate3.sh   # after A's recovery request matures (6 Dec 17:15:55 IST)
+#
+# Rehearse first against an anvil fork (RPC=http://127.0.0.1:8546), then run against Base Sepolia.
+# Every "refused" step is sent as a real transaction with a fixed gas limit, so it lands on chain as a
+# FAILED tx; the runbook checks the local revert reason first and stops if a refusal would succeed.
+# Keys come from the env file and are never printed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${RPC:?set RPC}"
+: "${PHASE:?set PHASE=today or PHASE=tomorrow}"
+set -a
+# shellcheck disable=SC1090
+source "${ENV_FILE:-D:/Programming/pinky-swear/.env}"
+set +a
+
+FORGE=${FORGE:-$HOME/.foundry/bin/forge}
+CAST=${CAST:-$HOME/.foundry/bin/cast.exe}
+J=../deployments/base-sepolia.json
+jget() { python -c "import json,sys;d=json.load(open('$J'));print(eval('d'+sys.argv[1]))" "$1"; }
+FAC=$(jget "['contracts']['CreditFacility']")
+CTRL=$(jget "['contracts']['Controller']")
+A=$(jget "['accounts']['borrowerA']['basicAccount']")
+B=$(jget "['accounts']['borrowerB']['basicAccount']")
+SUP=$SUPPLIER_ADDRESS
+VEN=$NEW_VENDOR_ADDRESS
+USD=000000 # 6 decimals
+
+# Loan terms (see Gate3.s.sol originate): due times must not precede each account's recovery maturity.
+LOAN1_DUE=1796558400 # 6 Dec 2026 17:30:00 IST (A: recovery tx 3 matures 17:15:55)
+LOAN2_DUE=1796574600 # 6 Dec 2026 22:00:00 IST (B: recovery tx 3 matures 17:17:36)
+
+OUT=${OUT:-gate3-out}
+mkdir -p "$OUT"
+LOG=$OUT/steps.log
+say() { echo "$*" | tee -a "$LOG"; }
+
+# step <name> <sig> [args...]  : broadcast one Gate3.s.sol step; stop unless every tx succeeded
+step() {
+  local name=$1
+  shift
+  say "== $name"
+  "$FORGE" script script/Gate3.s.sol --rpc-url "$RPC" --broadcast --slow --sig "$@" >"$OUT/$name.txt" 2>&1 || true
+  grep -E "bloxTxId|state \(|outstanding|account balance|collected|fixture|approved|Hash:|Error|revert" "$OUT/$name.txt" | sed 's/^ *//' | tee -a "$LOG" || true
+  grep -q "ONCHAIN EXECUTION COMPLETE & SUCCESSFUL" "$OUT/$name.txt" || {
+    say "STEP FAILED: $name (see $OUT/$name.txt)"
+    exit 1
+  }
+  # tx hashes + receipt status from forge's broadcast record of this step
+  python - "broadcast/Gate3.s.sol/84532/${1%%(*}-latest.json" "$name" <<'EOF' | tee -a "$LOG"
+import json, sys
+b = json.load(open(sys.argv[1]))
+st = {r["transactionHash"]: r["status"] for r in b["receipts"]}
+for t in b["transactions"]:
+    fn = t.get("function") or "?"
+    print(f"{sys.argv[2]}: tx {t['hash']} status {st.get(t['hash'])} {t.get('contractName') or ''} {fn}")
+EOF
+}
+
+# calldata <name> <sig> [args...] : run a calldata step, echo the controller calldata, keep revert data
+calldata() {
+  local name=$1
+  shift
+  "$FORGE" script script/Gate3.s.sol --rpc-url "$RPC" --sig "$@" >"$OUT/$name.cd.txt" 2>&1
+  awk '/CONTROLLER_CALLDATA/{getline; gsub(/ /,""); print; exit}' "$OUT/$name.cd.txt"
+}
+directdata() { awk '/ACCOUNT_DIRECT_CALLDATA/{getline; gsub(/ /,""); print; exit}' "$OUT/$1.cd.txt"; }
+revertdata() { awk '/expected revert data/{getline; gsub(/ /,""); print; exit}' "$OUT/$1.cd.txt"; }
+
+# refuse <name> <to> <calldata> <privkey> <expected error signature, or "-" for any revert>
+refuse() {
+  local name=$1 to=$2 data=$3 pk=$4 want=$5
+  say "== REFUSED? $name"
+  # Local check first, from the same sender: it MUST revert (and with `want`, if given).
+  if "$CAST" call "$to" "$data" --from "$("$CAST" wallet address "$pk")" --rpc-url "$RPC" >"$OUT/$name.call.txt" 2>&1; then
+    say "ABORT: $name would SUCCEED; not sending"
+    exit 1
+  fi
+  if [ "$want" != "-" ]; then
+    local sel
+    sel=$("$CAST" sig "$want")
+    grep -qi "${sel#0x}" "$OUT/$name.call.txt" || {
+      say "expected $want ($sel) but eth_call said: $(head -c 300 "$OUT/$name.call.txt")"
+      exit 1
+    }
+    say "local check: reverts with $want"
+  else
+    say "local check: reverts ($(head -c 160 "$OUT/$name.call.txt" | tr '\n' ' '))"
+  fi
+  "$CAST" send "$to" "$data" --gas-limit 1500000 --private-key "$pk" --rpc-url "$RPC" --json >"$OUT/$name.json" 2>"$OUT/$name.err" || true
+  python - "$OUT/$name.json" "$name" <<'EOF' | tee -a "$LOG"
+import json, sys
+try:
+    r = json.load(open(sys.argv[1]))
+except Exception:
+    print("NO RECEIPT for", sys.argv[2]); sys.exit(1)
+st = r.get("status")
+print(f"{sys.argv[2]}: tx {r['transactionHash']} status {st} (0x0 = refused on chain)")
+sys.exit(0 if st in ("0x0", 0, "0") else 1)
+EOF
+}
+
+if [ "$PHASE" = today ]; then
+  # ---------------- loan 2 on B: the happy path
+  step b01-originate "originate(address,uint256,uint256,uint64)" "$B" 2 3 "$LOAN2_DUE"
+  cd1=$(calldata b02 "payCalldata(uint256,address,uint256)" 2 "$VEN" "10$USD")
+  refuse b02-unknown-recipient "$CTRL" "$cd1" "$DEPLOYER_PRIVATE_KEY" "RecipientNotAllowed(address)"
+  refuse b03-direct-to-account-not-broadcaster "$B" "$(directdata b02)" "$SETUP_BROADCASTER_PRIVATE_KEY" -
+  cd=$(calldata b04 "payCalldata(uint256,address,uint256)" 2 "$SUP" "101$USD")
+  refuse b04-over-routine-cap "$CTRL" "$cd" "$DEPLOYER_PRIVATE_KEY" "OverRoutineCap(uint256,uint256)"
+  step b05-pay-supplier "pay(uint256,address,uint256)" 2 "$SUP" "100$USD"
+  cd=$(calldata b06 "payCalldata(uint256,address,uint256)" 2 "$SUP" "1$USD")
+  refuse b06-breaks-reserve "$CTRL" "$cd" "$DEPLOYER_PRIVATE_KEY" "ReserveViolation(uint256,uint256)"
+  step b07-sensitive-request "requestSensitive(uint256,address,uint256)" 2 "$VEN" "25$USD"
+  SID=$(grep -o "PENDING; bloxTxId [0-9]*" "$OUT/b07-sensitive-request.txt" | awk '{print $3}')
+  step b08-sensitive-cancel "cancelSensitive(uint256,uint256)" 2 "$SID"
+  step b09-fixture-customer-pays "fixtureMint(address,uint256)" "$B" "200$USD"
+  cd=$(calldata b10 "payCalldata(uint256,address,uint256)" 2 "$FAC" "111$USD")
+  refuse b10-overpay "$CTRL" "$cd" "$DEPLOYER_PRIVATE_KEY" "ExceedsOutstanding(uint256,uint256)"
+  step b11-repay "pay(uint256,address,uint256)" 2 "$FAC" "110$USD"
+
+  # ---------------- loan 1 on A: escape attempt, default
+  step a01-originate "originate(address,uint256,uint256,uint64)" "$A" 1 3 "$LOAN1_DUE"
+  step a02-pay-supplier "pay(uint256,address,uint256)" 1 "$SUP" "100$USD"
+  step a03-escape-request "escapeRequest(address)" "$A"
+  EID=$(grep -o "escape request PENDING; bloxTxId [0-9]*" "$OUT/a03-escape-request.txt" | awk '{print $5}')
+  cd=$(calldata a04 "governanceCalldata(address,uint256)" "$A" "$EID")
+  refuse a04-fast-escape-refused "$CTRL" "$cd" "$DEPLOYER_PRIVATE_KEY" "CovenantActive(address,uint256)"
+  refuse a05-collect-while-active "$FAC" "$("$CAST" calldata "collect(uint256)" 1)" "$DEPLOYER_PRIVATE_KEY" "WrongState(uint256,uint8)"
+  step a06-mark-escape "markEscape(uint256,uint256)" 1 "$EID"
+  refuse a07-collect-before-recovery "$FAC" "$("$CAST" calldata "collect(uint256)" 1)" "$DEPLOYER_PRIVATE_KEY" "SwitchNotActive(address,uint256)"
+  cd=$(calldata a08 "payCalldata(uint256,address,uint256)" 1 "$SUP" "1$USD")
+  refuse a08-spending-frozen "$CTRL" "$cd" "$DEPLOYER_PRIVATE_KEY" "WrongLoanState(uint256)"
+  say "escape request on A: bloxTxId $EID"
+elif [ "$PHASE" = tomorrow ]; then
+  step a09-activate-recovery "activateRecovery(address,uint256)" "$A" 3
+  step a10-collect-capped-at-balance "collect(uint256)" 1
+  step a11-fixture-customer-pays "fixtureMint(address,uint256)" "$A" "200$USD"
+  step a12-collect-capped-at-debt "collect(uint256)" 1
+  refuse a13-collect-after-close "$FAC" "$("$CAST" calldata "collect(uint256)" 1)" "$DEPLOYER_PRIVATE_KEY" "WrongState(uint256,uint8)"
+else
+  echo "PHASE must be today or tomorrow" >&2
+  exit 1
+fi
+say "== $PHASE done"
