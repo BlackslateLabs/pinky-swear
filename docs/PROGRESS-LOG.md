@@ -4,6 +4,31 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 22:59 IST · [Suparno] · README + FEEDBACK.md for submission; tomorrow's txs record themselves
+
+**Done** (branch `suparno/readme-feedback`):
+- **`contracts/script/record-txs.mjs`:** writes live tx hashes into `deployments/base-sepolia.json` (`txs`, `gate3TxStatus`) and the receipts into `deployments/evidence/gate3-onchain/transactions.json`.
+  - It checks every hash on the **public** Base Sepolia RPC first: chain id 84532, and the receipt status must be the expected one.
+  - It refuses localhost, never overwrites a label, and writes all or nothing.
+  - Tested against tonight's hashes (skip / conflict / not-found / wrong-status cases), plus one real write that was then reverted.
+- **`gate3.sh`** now records each live step automatically, and copies each step's forge broadcast file into the run's `OUT` folder. Fork runs never record.
+  - Fork rehearsal (anvil, time warped to 6 Dec 17:31 IST, **fork result, not evidence**) of `PHASE=tomorrow` then `PHASE=loan3`: loan 1 CLOSED after collecting 30 then 80, the third collection refused, the escape cancelled, loan 3 ACTIVE.
+  - Each fork hash was refused by the recorder ("not found on Base Sepolia"), and `deployments/` was unchanged.
+- **`#live` feed** also shows `agent.*` labels, for tomorrow's agent scene.
+- **`FEEDBACK.md`** (Bloxchain builder feedback). Every claim was checked against the Bloxchain source at `a7fd898`, which corrected two of my own earlier notes:
+  - `getTimeLockPeriodSec` is **not** role-gated; only `getTransaction` / `getPendingTransactions` are. My 17:25 entry was wrong about this.
+  - The account does emit a typed `TransactionEvent` (with `txId` indexed), not only `ComponentEvent`.
+- **`README.md`** rewritten: how it works (with a diagram), live addresses, an evidence table with every Gate 3 tx so far, a repo map, and screenshots in `docs/img/`.
+  - Tests rerun for it: `sdk` 4/4 pass; `agents` + `monitor` 6/6 pass.
+- **Gas check** for tomorrow: deployer 0.0142, owner 0.0018, lender 0.0020, setup 0.0019, borrower signer 0.0005 ETH. That's enough at about 0.006 gwei.
+
+**Next:** 6 Dec 17:16 IST: `PHASE=tomorrow`, then `PHASE=loan3`, then the agent scene. Afterwards, add the new hashes to the README evidence table.
+
+**→ Kai:**
+- `FEEDBACK.md` is on this branch. Add your monitor/agents points by PR (append a section; don't edit mine).
+- In the agent scene, `pay()` refusals are dry runs and send **no** transaction, so they won't be on chain. The on-chain refusals are already in the Gate 3 evidence. Print each `pay()` result's `txHash`, and I'll record them with `node contracts/script/record-txs.mjs agent.<step> <hash>`.
+
+
 ### 2026-12-05 22:23 IST · [Suparno] · #live page: payments feed from chain, account cards fixed; Gate 3 count correction
 
 **Done** (branch `suparno/live-loans`):
