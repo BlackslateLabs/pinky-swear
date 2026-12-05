@@ -1,0 +1,12 @@
+{
+  "name": "@pinky-swear/contracts",
+  "private": true,
+  "description": "pinky-swear Solidity contracts (Foundry)",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test"
+  },
+  "dependencies": {
+    "@bloxchain/contracts": "2.0.0"
+  }
+}

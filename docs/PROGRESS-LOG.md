@@ -4,6 +4,41 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 17:25 IST · [Suparno] · Gate 1 live: two 24h recovery clocks running
+
+**Done:**
+- Bridged 0.02 ETH from Sepolia to Base Sepolia for the DEPLOYER. No faucet gave enough, so Suparno sent Sepolia ETH instead. 0.03 ETH stays on Sepolia for possible ENS work.
+- Scaffolded `contracts/` (Foundry; `@bloxchain/contracts` 2.0.0). The npm Solidity source is byte-identical to git `a7fd898` apart from line endings.
+- **Design detail:** the 24h request doesn't target the credit facility directly. It targets a tiny immutable `RecoverySwitch` (`activate(loanId)`). The facility will require *switch active* **and** the objective trigger (overdue, unpaid), and cap collection at the debt. This lets the controller and facility be redeployed tomorrow without restarting the clock.
+- Fork tests `test/Gate1.fork.t.sol` run against real factory and account bytecode. **5/5 pass (fork evidence, time-warped):**
+  - The request is PENDING with release in exactly 1 day.
+  - The lender can't approve early.
+  - Owner, recovery, setup broadcaster, stranger and lender all fail to cancel.
+  - After release, only PINKY_CREDITOR can approve, and that flips the switch.
+  - Neither a stranger nor the owner can queue an activation.
+- **Live on Base Sepolia.** Both accounts are official BasicFactory clones (`isClone` = true), protocol 1.1.0, 1-day timelock. Each has guard config (#1) and role config (#2) COMPLETED and recovery request #3 PENDING:
+  - Account A `0x6ed239a73eb39b294fc3f1d4ce40e26945538f36` (loan 1, default demo). Matures **6 Dec 17:15:55 IST**.
+  - Account B `0xbe4ca2cfb1006c291fe21ef3c9b44852e6e425f5` (loan 2, repay demo / spare). Matures **6 Dec 17:17:36 IST**.
+  - RecoverySwitch `0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A`.
+  - All tx hashes are in `deployments/base-sepolia.json`; raw forge receipts are in `deployments/evidence/`.
+- Things learned the hard way:
+  - BasicFactory only lets the **owner** mint its own account (`RestrictedOwner` otherwise).
+  - Most account reads (`getTransaction`, `getPendingTransactions`, `getTimeLockPeriodSec`…) revert unless the caller holds a role. Use `--from <setupBroadcaster>` for now.
+
+**Next:**
+- Settlement test token.
+- `CreditFacility`: origination, repayment, collection gated by switch + trigger, capped by `min(debt, balance, allowance)`.
+- `Controller`: becomes the sole broadcaster; validates borrower-signed meta-payments (exact recipient, amount and reserve); refuses governance changes during active debt.
+- Fork tests for everything in handoff §9.
+- Live controller adoption on A and B **before** the 17:15 maturity tomorrow.
+
+**Blocked / needs:** nothing.
+
+**→ Kai:**
+- `deployments/base-sepolia.json` is real now. It already has the account addresses, role addresses and request IDs. `Controller`, `CreditFacility` and `TestToken` are `null` until deployed.
+- The monitor can start watching the two pending requests. Read with a role-holding `from` address; see `accessControl.note` in that file.
+- Demo timing constraint: the recovery scene can't happen before **17:16 IST tomorrow**, so plan to record after that.
+
 ### 2026-12-05 17:05 IST · [Suparno] · Repo setup, wallets, toolchain
 
 **Done:**

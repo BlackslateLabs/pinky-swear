@@ -1,0 +1,79 @@
+{
+  "chainId": 84532,
+  "network": "base-sepolia",
+  "bloxchainCatalog": "createx-v1.1.0",
+  "bloxchainPackages": {
+    "@bloxchain/contracts": "2.0.0"
+  },
+  "bloxchainOfficial": {
+    "BasicFactory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
+    "BasicAccountImpl": "0xcd82b509a099b69e612ebc8c20bbe9f900b17402"
+  },
+  "sourceCommit": "see git log; Gate1 deployed from contracts/script/Gate1.s.sol",
+  "contracts": {
+    "RecoverySwitch": "0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A",
+    "Controller": null,
+    "CreditFacility": null,
+    "TestToken": null
+  },
+  "roles": {
+    "owner": "0x434423df93BD1b1c703c6535f74b4244309aF207",
+    "setupBroadcaster": "0x1Cfcf8A41F4d46F2fD0860cF775c86d3BD676bF4",
+    "recovery": "0xeF8d8f35944b984D2f94907CDE4c3986a8C23974",
+    "borrowerSigner": "0x84fbf160d0b763c93229f9fC1950a4c492A615DA",
+    "lender": "0xfd686C3fc77B0eCA1db70e929a9C4ed4ae949f33",
+    "deployer": "0x7120ED3ad4A2F270aB2Fccf7DB5575925D43BF57"
+  },
+  "accounts": {
+    "borrowerA": {
+      "basicAccount": "0x6ed239a73eb39b294fc3f1d4ce40e26945538f36",
+      "loanId": 1,
+      "purpose": "default + recovery demo",
+      "timelockSec": 86400,
+      "recoveryRequest": {
+        "txId": 3,
+        "status": "PENDING",
+        "releaseTime": 1796557555,
+        "releaseTimeIST": "6/12/2026, 5:15:55 pm IST",
+        "target": "RecoverySwitch",
+        "call": "activate(1)"
+      }
+    },
+    "borrowerB": {
+      "basicAccount": "0xbe4ca2cfb1006c291fe21ef3c9b44852e6e425f5",
+      "loanId": 2,
+      "purpose": "repayment happy path / spare clock",
+      "timelockSec": 86400,
+      "recoveryRequest": {
+        "txId": 3,
+        "status": "PENDING",
+        "releaseTime": 1796557656,
+        "releaseTimeIST": "6/12/2026, 5:17:36 pm IST",
+        "target": "RecoverySwitch",
+        "call": "activate(2)"
+      }
+    }
+  },
+  "accessControl": {
+    "creditorRole": "PINKY_CREDITOR",
+    "creditorRoleHash": "0x93932fb509ae2e46a53ce6a0d1e6536ab17e2379940d032077f3553a784ff2f3",
+    "activateSelector": "0xb260c42a",
+    "activateOperationType": "0xde3c58c1860abaa4cec1b4f449f92c8c09569f494d5aa79f8a8a40f734ca986c",
+    "note": "Creditor role may REQUEST + APPROVE activate(uint256); nobody holds CANCEL. Role-gated reads (getTransaction etc.) need a role-holding caller, e.g. --from setupBroadcaster until the controller is adopted."
+  },
+  "txs": {
+    "bridgeDepositSepolia": "0xbd43e49ab7b953391465dbb0ed92c2d4c049d44e70771e0aedbd0c3a6663db88",
+    "fundOwner": "0x783708ef0febff45d7b73e23710d59a3f61a93235b9632335dd9e6306f330991",
+    "fundSetupBroadcaster": "0xc0e3b39b7b66fcae323357e76f806b804a9308c555c86d9a68a40d5912a46a8e",
+    "fundLender": "0xfb49c1bda6c200c3ca49918f9c717ae6804e63893394957b397a36a0900cfef0",
+    "mintAccountA": "0x0cd0cab5f63afcd75fd6bc9f21b65f0cdf8efe2b33ccb71b232f814c21a769e6",
+    "mintAccountB": "0x09360204cf3fdfc13eed30792009f551bf6f2482e7ef654473dae232bed1dcb2",
+    "deployRecoverySwitch": "0xc05867d22a223540fd3fc2aef80c26fba4b53c2d0f923a5f632c155c869af49a",
+    "accountA_guardConfig": "0x505ae48a653a526e8664a518283c0caeded54590c891750a745e99231f2c1cb4",
+    "accountA_roleConfig": "0x22ae0f2afae0e89a239e8ab0b916ec428a75dc25c11fc3e19a05cce84a45552e",
+    "accountA_queueRecovery": "0xe9a013da6cd6f9cdf53500419b4b4893e18a1b6f9597fe693105da575fd44b50",
+    "accountB_guardConfig": "0xb41638ad68244f12c173d2a3eaf66f4b19c02f36dbc333a30740d0dd559dd606",
+    "accountB_roleConfig": "0x84f74528b8109dc4a22a8a894ffff102a0f7f047f060ae6b02cc14d8591c5f66",
+    "accountB_queueRecovery": "0x919f44ca7acfb2292cd7b56327aaf0bc2bf281a5c758b237ec6258e786c28abf"
+  }
+}
