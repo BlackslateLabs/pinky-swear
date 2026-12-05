@@ -12,7 +12,11 @@ export const OTHER_MS = 3200
 const CY = 0.44
 
 /** Sampling grid: denser on narrow screens so the wordmark stays legible. */
-export const gapFor = (W: number) => (W < 600 ? 7 : 9)
+export const gapFor = (W: number) => (W < 600 ? 5 : 9)
+
+/** Narrow screens stack the wordmark on two lines so each glyph can be about twice as tall. */
+export const linesFor = (W: number, H: number, txt = WORD): string[] =>
+  W < 600 && H > W && txt === WORD ? ['pinky-', 'swear'] : [txt]
 
 /**
  * Grid points inside the rendered wordmark. Draw it in Sora 800 (call after
@@ -24,16 +28,20 @@ export function sampleText(off: HTMLCanvasElement, W: number, H: number, gap: nu
   off.width = W
   off.height = H
   oc.clearRect(0, 0, W, H)
-  let fs = Math.min(W * 0.17, H * 0.3)
+  const lines = linesFor(W, H, txt)
+  const LH = 1.02 // line height, in font sizes
+  const fits = () => lines.every((l) => oc.measureText(l).width <= W * 0.86) && lines.length * fs * LH <= H * 0.5
+  let fs = Math.min(W * (lines.length > 1 ? 0.34 : 0.17), H * 0.3)
   oc.font = `800 ${fs}px Sora, sans-serif`
-  while (oc.measureText(txt).width > W * 0.86 && fs > 20) {
+  while (!fits() && fs > 20) {
     fs -= 4
     oc.font = `800 ${fs}px Sora, sans-serif`
   }
   oc.textAlign = 'center'
   oc.textBaseline = 'middle'
   oc.fillStyle = '#fff'
-  oc.fillText(txt, W / 2, H * CY)
+  const top = H * CY - ((lines.length - 1) * fs * LH) / 2
+  lines.forEach((l, k) => oc.fillText(l, W / 2, top + k * fs * LH))
   const d = oc.getImageData(0, 0, W, H).data
   const pts: Pt[] = []
   for (let y = 0; y < H; y += gap) for (let x = 0; x < W; x += gap) if (d[(y * W + x) * 4 + 3] > 128) pts.push([x, y])
