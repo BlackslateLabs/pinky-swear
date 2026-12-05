@@ -1,0 +1,101 @@
+# Builder feedback: Bloxchain
+
+From building [pinky-swear](README.md) for ETHGlobal Agentic Markets (5–6 Dec 2026).
+
+**What we built on:**
+- `@bloxchain/contracts` 2.0.0 (Solidity source identical to Bloxchain-Protocol `a7fd898`).
+- The official catalog `createx-v1.1.0` on Base Sepolia (84532).
+- Two `BasicAccount` clones minted from the official `BasicFactory`.
+
+**What we did with it:** an AI-agent business borrows working capital, and its own BasicAccount enforces the loan's rules:
+- Our `Controller` becomes the account's sole broadcaster and checks every payment.
+- A 24-hour recovery request is queued before the loan, and the borrower can't cancel it.
+- The lender can collect at most what is owed.
+
+Every claim below comes from something we actually did. Transaction links are on [Base Sepolia BaseScan](https://sepolia.basescan.org), and every hash is in [`deployments/base-sepolia.json`](deployments/base-sepolia.json).
+
+## What worked well
+
+- **Time-locked requests are a real enforcement primitive.**
+  - We queue a request on the borrower's account that, after 24 hours, flips a switch the lender needs before it can collect.
+  - Fork tests against the real factory and account bytecode show that the owner, the recovery address, the broadcaster and a stranger all fail to cancel it, and that the lender can't approve it early on the direct path. (The meta-tx path skips the lock, see friction 2, so our Controller, the only broadcaster, has no route for that.)
+  - That gave us lender protection without changing a single line of BasicAccount.
+- **The broadcaster role is a clean choke point.**
+  - Making our Controller the sole broadcaster added a policy layer (allowed recipients, routine cap, cash reserve, repayment accounting) on top of an unmodified official account.
+  - The setup wallet stopped being a broadcaster. A valid, borrower-signed payment it then pushed straight to the account was refused: [b03](https://sepolia.basescan.org/tx/0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313).
+- **Escape attempts are visible, and slow while the broadcaster is controlled.**
+  - Replacing the broadcaster directly is itself a 24-hour request ([a03](https://sepolia.basescan.org/tx/0xe981322cc6e93fee493efccff3623bf6cbc733887933e8a1967b3c380e58bf62)).
+  - The pending record let our facility treat the attempt as an objective default trigger ([a06](https://sepolia.basescan.org/tx/0xd34065ea959fabe8529d5a8274f253acdc26ee4ac235c167b5744ea1c01f936a)) while the lender's recovery matured.
+  - The owner can withdraw the request at once with `updateBroadcasterCancellation`.
+- **The on-chain meta-tx helpers saved us from re-implementing signing.**
+  - Our TypeScript SDK builds a borrower's payment with the account's own `createMetaTxParams` and `generateUnsignedMetaTransactionForNew` views, then signs the returned hash.
+  - No EIP-712 code of our own, so nothing could drift from the contract.
+- **Provenance is checkable.** `official-deployed-addresses.json` plus `isClone` let our dashboard prove that both accounts are official factory clones, not look-alikes.
+
+## Friction, with suggestions
+
+### 1. Approving a stored request must match the stored record exactly
+
+**What happened:** an approval meta-tx for an existing request has to match the stored record field for field. That includes `releaseTime`, which is fixed by the block that mined the request.
+- Our first live simulation built the request and its approval in one Foundry script.
+- The approval was signed over the pre-run's simulated `releaseTime`.
+- It reverted with `MetaTxRecordMismatchStoredTx(11)` on A and `(10)` on B ([preflight notes](deployments/evidence/gate2-preflight.md)).
+
+**What we did:** split every request-then-approve flow into two invocations. The second one reads the mined record and signs exactly that.
+
+**Suggestion:**
+- Say this up front in the meta-tx docs: "build approvals from the mined record, never from a simulation".
+- Name `releaseTime` in the error, or include the expected record hash in it.
+- An SDK helper that takes `txId`, reads the record and returns the unsigned approval would remove the trap.
+
+### 2. A meta-tx approval skips the time lock, and that deserves top-level docs
+
+**What happened:** `EngineBlox._txApprovalWithMetaTx` intentionally does not enforce `releaseTime`.
+- An authorized signer's approval, relayed by a broadcaster, completes a "24-hour" request at once.
+- The NatSpec says so, but it is the single most important fact for anyone building protection on time locks.
+- A dashboard that shows "completes in 23h" is only telling the truth if the broadcaster path is controlled.
+
+**How it shaped our design:**
+- Our Controller is the sole broadcaster, and it refuses to relay owner governance while a loan is active: [a04, `CovenantActive`](https://sepolia.basescan.org/tx/0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35).
+- Once the loan is repaid, the same path is a feature: the owner's signed approval removed the rules from account B straight away ([b13](https://sepolia.basescan.org/tx/0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf)).
+
+**Suggestion:** state it in the protocol docs and the time-lock guide: "the time lock binds the direct path; the meta-tx path is bounded by who can sign and who can broadcast".
+
+### 3. Two key reads are role-gated, which costs friction but buys no privacy
+
+**What happened:** `getTransaction` and `getPendingTransactions` call `_validateAnyRole()`.
+- A dashboard or monitor therefore has to `eth_call` with `from` set to a role holder. We use the lender's address.
+- `eth_call` doesn't authenticate `from`, so anyone can do the same.
+- The gate adds work for honest tooling and hides nothing.
+
+**Suggestion:** make these reads public, or document the `from` workaround next to them. Pending requests are exactly what a counterparty wants to watch.
+
+### 4. `TransactionEvent` is the right event; say so in the integration guide
+
+**What happened:** we first assumed we'd have to decode the generic `ComponentEvent` to follow requests. The source shows `TransactionEvent` with `txId`, function selector and requester all indexed, which is exactly what a monitor needs.
+- The public Base Sepolia RPC limits `eth_getLogs` to 200 blocks per call (about 40 seconds of chain).
+- So event history still has to come from an indexer or from stored hashes.
+- Our tooling reads state directly and uses events only to explain it.
+
+**Suggestion:** a short "watching an account" section that names `TransactionEvent` for the request lifecycle and `ComponentEvent` for configuration changes, with a decoder for `ComponentEvent.data` in `@bloxchain/sdk`.
+
+### 5. Only the owner can mint its own account
+
+**What happened:** `BasicFactory` reverts with `RestrictedOwner` unless the caller is the new account's owner. That's documented in the factory's NatSpec, but we expected a deployer wallet to set accounts up. The owner key had to hold gas and send the creation itself.
+
+**Suggestion:** for platforms that onboard many agents, a mint-for path authorized by the owner's signature.
+
+### 6. Enum values by hand
+
+**What happened:** we hard-coded `TxAction` values (for example `SIGN_META_REQUEST_AND_APPROVE = 3`) and `TxStatus` values from the Solidity source.
+
+**Suggestion:** export them as constants next to the ABIs in `@bloxchain/contracts`. If `@bloxchain/sdk` already exports them, a pointer from the meta-tx docs would help.
+
+## A pattern worth documenting
+
+A time-locked request's target and calldata are fixed when it's queued. We needed the recovery clock running a day before the loan contracts were final.
+- So the request points at a tiny immutable [`RecoverySwitch`](contracts/src/RecoverySwitch.sol) (`activate(loanId)`), not at the facility.
+- The facility then requires *switch active* **and** an objective trigger (overdue, or an escape attempt).
+- This let us redeploy the facility and controller without restarting a 24-hour clock.
+
+A short "indirection for long time locks" note would save others the same lost day.
