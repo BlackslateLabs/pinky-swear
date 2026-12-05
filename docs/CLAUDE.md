@@ -93,6 +93,10 @@ deployments/
 - Keep PRs small and merge often, so the other side sees changes (including log entries) quickly.
 - Make small commits with an area prefix, e.g. `contracts: …`, `agents: …`, `docs: …`. Rebase your branch on `main` before opening a PR.
 - Never force-push `main`, and never force-push someone else's branch.
+- **Rebase merges only.** Every PR goes into `main` with GitHub's **Rebase and merge**. Don't use squash merges or merge commits. That keeps `main` a straight line of the original small commits.
+- So **never merge `main` into a branch.** When a PR conflicts or falls behind, its author runs `git rebase origin/main`, fixes the conflicts and runs `git push --force-with-lease` on their **own** branch. A rebase merge skips merge commits and replays each commit alone, so a branch that "fixed" conflicts by merging `main` in still can't be rebase-merged.
+- Most conflicts come from the progress log, because every PR adds entries at the top. When rebasing, keep every entry from both sides, newest first.
+- If someone else's PR can't be rebase-merged, don't force-push their branch. Replay their commits onto `main` on your own branch (`git cherry-pick` keeps them as the author), open a new PR that says which one it replaces, and let them close theirs.
 
 ## Progress log protocol
 
