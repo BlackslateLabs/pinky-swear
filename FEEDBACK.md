@@ -99,3 +99,24 @@ A time-locked request's target and calldata are fixed when it's queued. We neede
 - This let us redeploy the facility and controller without restarting a 24-hour clock.
 
 A short "indirection for long time locks" note would save others the same lost day.
+
+## Following a loan from the borrower and monitor
+
+**Reading a request.** We used the published BasicAccount ABI with viem. For
+each pending ID we read the full record as the lender at the same block. A
+recovery alert checks the target, selector and decoded loan ID as well as the
+operation type. This matters because account A has three recovery requests.
+A small read-only example showing the caller address, block number and nested
+`params` fields together would help developers reproduce this without a key.
+
+**Recognizing release.** After loan 2 was repaid, the owner restored the setup
+broadcaster. The controller disappearing is expected in that state. During
+loan 1, a pending broadcaster change is an escape alert. A monitoring example
+that joins the account's broadcaster list with application state would explain
+why the same governance operation can have different meanings over time.
+
+**Following a reviewed payment.** A request can disappear from the pending
+list after either cancellation or execution. Our borrower keeps the returned
+account request ID and reads its terminal status before continuing. An SDK
+example that follows a request from receipt to final status would be useful,
+especially when the monitor restarts between those steps.
