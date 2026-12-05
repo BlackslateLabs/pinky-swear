@@ -500,3 +500,9 @@ header.top nav a:focus-visible {
     padding-left: 0;
   }
 }
+
+/* Long card-level alerts (the escape countdown) wrap on narrow screens instead of clipping. */
+.card > .pill {
+  white-space: normal;
+  border-radius: 12px;
+}

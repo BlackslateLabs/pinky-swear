@@ -53,20 +53,42 @@ function RecoveryRequest({ st, txId, loanId, now, main }: { st: AccountState; tx
   )
 }
 
-function Relayer({ st }: { st: AccountState }) {
+/** Facility loan states (LOAN_STATE indices) for one account's loans. */
+function loanStatesOf(st: AccountState, loans: LoansSnapshot | undefined): number[] {
+  return (loans?.loans ?? [])
+    .filter((l) => l.account.address === st.cfg.address && l.facility && !('error' in l.facility))
+    .map((l) => (l.facility as { loan: { state: number } }).loan.state)
+}
+
+function Relayer({ st, loans }: { st: AccountState; loans: LoansSnapshot | undefined }) {
   const ctl = CONTRACTS.controller
   const names = st.broadcasters.map((b) => <Addr key={b} a={b} />)
   if (!ctl) return <>{names}</>
   const soleController = st.broadcasters.length === 1 && st.broadcasters[0].toLowerCase() === ctl.toLowerCase()
+  if (soleController)
+    return (
+      <>
+        {names}
+        <Pill tone="ok">controller only</Pill>
+      </>
+    )
+  // Without the controller: fine once every loan on the account is settled (REPAID 2 / CLOSED 4).
+  const states = loanStatesOf(st, loans)
+  const live = states.some((s) => s === 1 || s === 3)
+  const settled = states.some((s) => s === 2 || s === 4)
   return (
     <>
       {names}
-      <Pill tone={soleController ? 'ok' : 'hot'}>{soleController ? 'controller only' : 'controller not adopted'}</Pill>
+      {settled && !live ? (
+        <Pill tone="ok">rules off · loan repaid</Pill>
+      ) : (
+        <Pill tone="hot">{live ? 'controller missing during a loan' : 'controller not adopted'}</Pill>
+      )}
     </>
   )
 }
 
-function AccountCard({ st, now }: { st: AccountState; now: number }) {
+function AccountCard({ st, now, loans }: { st: AccountState; now: number; loans: LoansSnapshot | undefined }) {
   const { cfg } = st
   const escapes = st.records.filter((r) => r.isEscape)
   return (
@@ -81,7 +103,8 @@ function AccountCard({ st, now }: { st: AccountState; now: number }) {
 
       {escapes.map((r) => (
         <Pill key={r.txId} tone="bad">
-          escape attempt · #{r.txId} pending
+          escape attempt · #{r.txId} ·{' '}
+          {countdown(r.releaseTime - now) ? `could complete in ${countdown(r.releaseTime - now)}` : 'could complete now'}
         </Pill>
       ))}
 
@@ -96,7 +119,7 @@ function AccountCard({ st, now }: { st: AccountState; now: number }) {
 
       <div className="facts">
         <Row k="relayer">
-          <Relayer st={st} />
+          <Relayer st={st} loans={loans} />
         </Row>
         <Row k="owner">
           <Addr a={st.owner} />
@@ -217,7 +240,7 @@ export default function Live() {
 
         <div className="cards">
           {snap.data
-            ? snap.data.accounts.map((st) => <AccountCard key={st.cfg.key} st={st} now={now} />)
+            ? snap.data.accounts.map((st) => <AccountCard key={st.cfg.key} st={st} now={now} loans={loans.data} />)
             : ACCOUNTS.map((a) => (
                 <article className="card ghost" key={a.key}>
                   <header>
