@@ -89,7 +89,7 @@ function Item({ it }: { it: FeedItem }) {
     <li className={`feed-item ${refused ? 'is-refused' : ''}`}>
       <div className="feed-head">
         {refused ? <Pill tone="bad">refused</Pill> : held ? <Pill tone="hot">held</Pill> : <Pill tone="ok">done</Pill>}
-        <span className="feed-title">{text?.title ?? (it.step ? it.step : liveTitle(it))}</span>
+        <span className="feed-title">{text?.title ?? liveTitle(it)}</span>
         {!it.step && <Pill>live</Pill>}
       </div>
       <div className="feed-body">

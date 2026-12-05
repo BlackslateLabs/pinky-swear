@@ -8,7 +8,7 @@ import { CONTRACTS, TXS } from './config'
 /**
  * The payments feed: what each demo step did, straight from the chain.
  *
- * History comes from the hashes recorded in deployments/base-sepolia.json (`txs.gate3.*`): each
+ * History comes from the hashes recorded in deployments/base-sepolia.json (`txs.gate3.*` for the runbook, `txs.agent.*` for the agent scene): each
  * receipt is fetched and its Controller / CreditFacility / TestToken events decoded. New activity
  * (e.g. an agent paying through the sdk) is picked up by tailing those contracts' logs while the
  * page is open. The public RPC allows eth_getLogs over 200 blocks at most, so history can't
@@ -140,16 +140,17 @@ function blockTime(n: bigint): Promise<number> {
 
 /** Recorded demo steps, grouped by runbook step (a step can be two transactions). */
 export async function readHistory(): Promise<FeedItem[]> {
-  const rows = TXS.filter((t) => t.label.startsWith('gate3.')).map((t) => ({
+  const rows = TXS.filter((t) => /^(gate3|agent)\./.test(t.label)).map((t) => ({
     ...t,
+    group: t.label.split('.').slice(0, 2).join('.'), // e.g. gate3.b07-sensitive-request
     step: t.label.split('.')[1],
   }))
   const receipts = await Promise.all(rows.map((r) => client.getTransactionReceipt({ hash: r.hash })))
   const byStep = new Map<string, FeedItem>()
   rows.forEach((r, i) => {
     const rc = receipts[i]
-    const item = byStep.get(r.step) ?? {
-      key: r.step,
+    const item = byStep.get(r.group) ?? {
+      key: r.group,
       step: r.step,
       hashes: [],
       block: rc.blockNumber,
@@ -161,7 +162,7 @@ export async function readHistory(): Promise<FeedItem[]> {
     item.block = rc.blockNumber > item.block ? rc.blockNumber : item.block
     if (rc.status === 'reverted') item.status = 'reverted'
     item.events.push(...decode(rc.logs))
-    byStep.set(r.step, item)
+    byStep.set(r.group, item)
   })
   const items = [...byStep.values()]
   await Promise.all(items.map(async (it) => (it.time = await blockTime(it.block))))
