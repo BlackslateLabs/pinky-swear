@@ -72,7 +72,9 @@ for t in b["transactions"]:
     fn = t.get("function") or "?"
     print(f"{sys.argv[2]}: tx {t['hash']} status {st.get(t['hash'])} {t.get('contractName') or ''} {fn}")
 EOF
-  record --broadcast "broadcast/Gate3.s.sol/84532/${1%%(*}-latest.json" --step "$name"
+  # keep this step's own copy (the next step with the same function overwrites forge's *-latest.json)
+  cp "broadcast/Gate3.s.sol/84532/${1%%(*}-latest.json" "$OUT/$name.broadcast.json"
+  record --broadcast "$OUT/$name.broadcast.json" --step "$name"
 }
 
 # calldata <name> <sig> [args...] : run a calldata step, echo the controller calldata, keep revert data
