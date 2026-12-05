@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pinky-swear · The Swear</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, tender, almost wordless; one gesture carries it.
+   IDEA: a schoolyard pinky promise, filmed as a scroll-driven short.
+   PICTURE: a human pinky and a robot pinky, pink line art, hooking; a pink thread carries the money.
+   COLOUR and TYPE: near-black ground, pale pink for the human, hot pink for the robot and money; Sora + JetBrains Mono.
+   LAYOUT: one sticky stage, one caption line at a time, a quiet footer after. */
+:root{color-scheme:dark;--bg:#0E0A10;--ink:#FFE4EE;--soft:#FFD0E1;--hot:#FF3D8B;--dim:#7a5566}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{position:fixed;inset:0 0 auto 0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:18px max(5vw,16px)}
+.mark{font-weight:800;font-size:20px;text-decoration:none;letter-spacing:-.01em}
+.mark b{color:var(--hot)}
+header nav a{font-size:15px;text-decoration:none;padding:10px 14px;border:1.5px solid var(--dim);border-radius:999px}
+header nav a:hover,header nav a:focus-visible{border-color:var(--hot);outline:none}
+.story{height:640vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;place-items:center}
+.stage svg{width:min(100%,1400px);height:auto;max-height:82svh;display:block}
+.h rect,.h path,.h circle{fill:var(--bg);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.hu *{stroke:var(--soft)}
+.ro *{stroke:var(--hot)}
+.ro .led{fill:var(--hot)}
+#thr{fill:none;stroke:var(--hot);stroke-width:3.5;stroke-linecap:round}
+#dots circle{fill:var(--hot)}
+#dots{filter:drop-shadow(0 0 6px var(--hot))}
+#owe{font:500 22px "JetBrains Mono",monospace;fill:var(--ink);text-anchor:middle}
+.cap{position:absolute;left:0;right:0;bottom:clamp(28px,8svh,90px);text-align:center;padding:0 20px}
+.cap p{position:absolute;left:0;right:0;margin:0 auto;max-width:900px;padding:0 20px;font-weight:600;font-size:clamp(20px,3vw,34px);line-height:1.15;text-wrap:balance;opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
+.cap p.on{opacity:1;transform:none}
+.cap p em{font-style:normal;color:var(--hot)}
+.hint{position:absolute;top:18svh;left:50%;transform:translateX(-50%);font:500 13px "JetBrains Mono",monospace;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .4s}
+.hint i{display:block;width:2px;height:34px;background:linear-gradient(var(--hot),transparent);animation:drip 1.6s infinite}
+@keyframes drip{0%{transform:scaleY(.2);transform-origin:top}60%{transform:scaleY(1)}100%{opacity:0}}
+footer{padding:clamp(48px,10vw,120px) max(5vw,16px) 64px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
+footer h2{margin:0;font-weight:800;font-size:clamp(48px,11vw,140px);line-height:.95;letter-spacing:-.04em}
+footer h2 b{color:var(--hot)}
+footer p{margin:0;max-width:620px;font-size:17px;color:var(--soft)}
+.links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.links a{text-decoration:none;font-size:16px;padding:13px 20px;border-radius:999px;border:2px solid var(--hot)}
+.links a.go{background:var(--hot);color:var(--bg);font-weight:600}
+.links a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+small{font:500 13px "JetBrains Mono",monospace;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.hint i{animation:none}.cap p{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="mark" href="#top">pinky<b>-</b>swear</a>
+  <nav><a href="https://github.com/BlackslateLabs/pinky-swear">GitHub</a></nav>
+</header>
+
+<main id="top">
+<section class="story" id="story">
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 1200 700" role="img" aria-label="A human pinky and a robot pinky hook together; a pink thread carries a loan to the robot and the repayment back, then they let go.">
+      <defs>
+        <radialGradient id="glow"><stop offset="0" stop-color="#FF3D8B" stop-opacity=".55"/><stop offset="1" stop-color="#FF3D8B" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle id="halo" cx="600" cy="392" r="240" fill="url(#glow)" opacity="0"/>
+      <path id="thr" d=""/>
+      <g id="dots"></g>
+      <text id="owe" x="600" y="640" opacity="0"></text>
+      <g id="hands"></g>
+    </svg>
+    <div class="hint" id="hint">scroll<i></i></div>
+    <div class="cap" aria-live="polite">
+      <p>An AI agent wants to borrow $100. Nobody lends to a bot.</p>
+      <p>So it <em>pinky swears.</em></p>
+      <p>$100 lent, straight into its own wallet.</p>
+      <p>Now its wallet holds it to the deal.</p>
+      <p><em>$110</em> paid back.</p>
+      <p>Swear lifted. The wallet is all its own again.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <h2>pinky<b>-</b>swear</h2>
+  <p>Short-term credit for AI agents. The agent's own Bloxchain wallet keeps the promise until the loan is repaid.</p>
+  <div class="links">
+    <a class="go" href="https://sepolia.basescan.org/address/0x6ed239a73eb39b294fc3f1d4ce40e26945538f36">See a live account</a>
+    <a href="https://github.com/BlackslateLabs/pinky-swear">Read the code</a>
+  </div>
+  <small>Base Sepolia testnet · ETHGlobal build</small>
+</footer>
+</main>
+
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+// Local coords: pinky base at (0,0), pointing +x. A thumbs-up fist sits above it,
+// so the pinky is the lowest finger, the way you actually pinky swear.
+const HUMAN = {
+  cls: 'h hu',
+  // forearm tapering into a soft sleeve with folds
+  back: '<path d="M-660 -120 C-470 -118 -330 -140 -196 -150 L-214 34 C-340 46 -480 58 -660 66 Z"/>' +
+        '<path d="M-700 -150 C-640 -160 -600 -150 -560 -140 C-548 -60 -546 20 -560 96 C-600 108 -650 112 -700 104 Z"/>' +
+        '<path d="M-610 -138 C-596 -90 -598 -40 -612 0" fill="none"/><path d="M-588 30 C-580 54 -582 78 -592 98" fill="none"/>',
+  // fist: back of hand, knuckle ridge, three curled fingers stacked above the pinky, palm underneath
+  fist: '<path d="M-214 34 C-250 -40 -236 -130 -176 -162 C-140 -184 -78 -186 -40 -166 ' +
+        'C-4 -160 8 -128 -10 -110 C14 -100 16 -66 -6 -56 C16 -46 14 -16 -6 -10 ' +
+        'C-2 14 -14 30 -40 36 C-90 50 -170 52 -214 34 Z"/>' +
+        '<path d="M-10 -110 C-30 -112 -46 -108 -58 -100" fill="none"/>' +
+        '<path d="M-6 -56 C-28 -58 -44 -54 -56 -48" fill="none"/>' +
+        '<path d="M-6 -10 C-24 -12 -38 -10 -50 -4" fill="none"/>' +
+        // thumb resting across the curled index finger
+        '<path d="M-176 -126 C-130 -148 -70 -146 -34 -134 C-18 -128 -18 -112 -34 -108 C-80 -104 -130 -100 -170 -98 Z"/>' +
+        '<path d="M-52 -132 C-40 -130 -34 -124 -36 -116 C-46 -114 -54 -118 -56 -126 Z"/>' +
+        '<path d="M-190 -20 C-160 -30 -120 -30 -96 -22" fill="none"/>',
+  prox: '<path d="M-16 -15 Q30 -18 70 -14 Q82 0 70 14 Q30 18 -16 15 Z"/>' +
+        '<path d="M56 -10 Q60 0 56 10" fill="none"/><path d="M62 -9 Q66 0 62 9" fill="none"/>',
+  dist: '<path d="M-6 -14 Q25 -15 46 -11 Q62 0 46 11 Q25 15 -6 14 Z"/>' +
+        '<path d="M28 -10 Q48 -9 51 0 Q48 9 28 10 Q33 0 28 -10 Z"/>'
+};
+const ROBOT = {
+  cls: 'h ro',
+  back: '<rect x="-470" y="-150" width="236" height="136" rx="8"/>' +
+        [-440, -405, -370, -335, -300, -265].map(x => `<path d="M${x} -150 v136"/>`).join('') +
+        '<path d="M-660 -104 C-560 -104 -540 -54 -470 -54" fill="none"/><path d="M-660 -44 C-560 -44 -540 -84 -470 -84" fill="none"/>',
+  fist: '<rect x="-250" y="-172" width="250" height="198" rx="18"/><path d="M-250 -10 h176"/>' +
+        [-150, -106, -62].map(y => `<rect x="-70" y="${y}" width="82" height="38" rx="6"/>`).join('') +
+        '<rect x="-200" y="-186" width="150" height="34" rx="8"/>' +
+        '<circle cx="-226" cy="6" r="5"/><circle cx="-100" cy="6" r="5"/><circle class="led" cx="-210" cy="-130" r="6"/>',
+  prox: '<rect x="-12" y="-16" width="84" height="32" rx="6"/><circle cx="70" cy="0" r="8"/>',
+  dist: '<path d="M-4 -15 h48 l12 9 v12 l-12 9 h-48 z"/><path d="M14 -15 v30"/>'
+};
+const hand = (H, id) => `<g id="${id}" class="${H.cls}">${H.back}<g>${H.prox}<g id="${id}d">${H.dist}</g></g>${H.fist}</g>`;
+$('hands').innerHTML = hand(ROBOT, 'R') + hand(HUMAN, 'L') + `<g id="Rtop" class="${ROBOT.cls}">${ROBOT.dist}</g>`;
+$('dots').innerHTML = Array.from({length: 11}, () => '<circle r="7" opacity="0"/>').join('');
+
+const L = $('L'), Ld = $('Ld'), R = $('R'), Rd = $('Rd'), Rtop = $('Rtop');
+const thr = $('thr'), dots = [...$('dots').children], owe = $('owe'), halo = $('halo'), hint = $('hint');
+const caps = [...document.querySelectorAll('.cap p')];
+const cuts = [0, .16, .36, .56, .7, .88];
+const story = $('story');
+
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+
+let target = 0, cur = 0, lastCap = -1;
+const readScroll = () => {
+  const r = story.getBoundingClientRect();
+  target = clamp(-r.top / (r.height - innerHeight));
+};
+addEventListener('scroll', readScroll, {passive: true});
+addEventListener('resize', readScroll);
+readScroll();
+
+function render(p, t) {
+  const S = (a, b) => ease((p - a) / (b - a)), Lin = (a, b) => clamp((p - a) / (b - a));
+  const ap = S(.04, .26), un = S(.88, .97), cu = S(.17, .32) * (1 - un);
+  const lx = 300 + 225 * ap - 80 * un, rx = 900 - 225 * ap + 80 * un;
+  const bob = reduce ? 0 : Math.sin(t / 700) * 4 * (1 - cu);
+  const ly = 372 + bob, ry = 409 - bob;
+
+  L.setAttribute('transform', `translate(${lx} ${ly})`);
+  Ld.setAttribute('transform', `translate(70 0) rotate(${80 * cu})`);
+  R.setAttribute('transform', `translate(${rx} ${ry}) scale(-1 1)`);
+  const rd = `translate(70 0) rotate(${-80 * cu})`;
+  Rd.setAttribute('transform', rd);
+  Rtop.setAttribute('transform', `translate(${rx} ${ry}) scale(-1 1) ${rd}`);
+
+  halo.setAttribute('opacity', (cu * (1 - .7 * un)).toFixed(3));
+
+  // Thread between the two fists: slack, then taut while the loan is live, then it drops away.
+  const ax = lx - 120, ay = ly + 44, bx = rx + 120, by = ry + 44;
+  const show = S(.3, .37), taut = S(.56, .63) * (1 - un);
+  const jit = reduce ? 0 : Math.sin(t / 18) * 2.2 * taut;
+  const sag = 120 - 112 * taut + 220 * un + jit;
+  const cy = Math.max(ay, by) + sag;
+  thr.setAttribute('d', `M${ax} ${ay} Q${(ax + bx) / 2} ${cy} ${bx} ${by}`);
+  const len = thr.getTotalLength();
+  thr.style.strokeDasharray = len;
+  thr.style.strokeDashoffset = len * (1 - show);
+  thr.style.opacity = 1 - un;
+
+  // Money along the thread: 10 dots out (the $100), 11 dots back (the $110).
+  const lend = Lin(.38, .54), pay = Lin(.7, .86);
+  dots.forEach((d, i) => {
+    let u = -1;
+    if (lend > 0 && lend < 1 && i < 10) u = lend * 1.5 - i * .05;
+    else if (pay > 0 && pay < 1) u = 1 - (pay * 1.55 - i * .05);
+    if (u > 0 && u < 1) {
+      const pt = thr.getPointAtLength(u * len);
+      d.setAttribute('cx', pt.x); d.setAttribute('cy', pt.y); d.setAttribute('opacity', 1);
+    } else d.setAttribute('opacity', 0);
+  });
+
+  let label = '';
+  if (p > .38 && p < .54) label = `lent $${Math.round(100 * lend)}`;
+  else if (p >= .54 && p < .7) label = 'owes $110';
+  else if (p >= .7) label = `owes $${110 - Math.round(110 * pay)}`;
+  owe.textContent = label;
+  owe.setAttribute('y', Math.min(680, (ay + by) / 2 + sag * .55 + 58));
+  owe.setAttribute('x', (ax + bx) / 2);
+  owe.setAttribute('opacity', label ? (1 - un) : 0);
+
+  hint.style.opacity = p > .02 ? 0 : 1;
+  let k = 0; cuts.forEach((c, i) => { if (p >= c) k = i; });
+  if (k !== lastCap) { caps.forEach((c, i) => c.classList.toggle('on', i === k)); lastCap = k; }
+}
+
+const frame = t => {
+  cur += (target - cur) * (reduce ? 1 : .12);
+  render(cur, t);
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
