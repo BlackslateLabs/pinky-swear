@@ -74,3 +74,11 @@ local check: reverts with WrongLoanState(uint256)
 a08-spending-frozen: tx 0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e status 0x0 (0x0 = refused on chain)
 escape request on A: bloxTxId 13
 == today done
+
+# release phase
+== b12-release-request
+b12-release-request: tx 0x19464ec614f931a019dc63a74c4fd99d7627b2f3a2fbdd66af95b38e09adf67c status 0x1  updateBroadcasterRequest(address,address)
+== b13-release-approved
+b13-release-approved: tx 0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf status 0x1  relayGovernance(address,((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))
+== release done
+released: sole broadcaster of B is now 0x1Cfcf8A41F4d46F2fD0860cF775c86d3BD676bF4 (setup broadcaster)
