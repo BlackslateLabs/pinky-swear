@@ -4,6 +4,7 @@
 #   RPC=<url> PHASE=today    bash script/gate3.sh   # loans, payments, refusals, sensitive, repay, escape, default
 #   RPC=<url> PHASE=tomorrow bash script/gate3.sh   # after A's recovery request matures (6 Dec 17:15:55 IST)
 #   RPC=<url> PHASE=release  bash script/gate3.sh   # B is repaid: owner swaps the controller out via relayGovernance
+#   RPC=<url> PHASE=loan3    bash script/gate3.sh   # after loan 1 closes: cancel A's escape request, fund loan 3 on A
 #
 # Rehearse first against an anvil fork (RPC=http://127.0.0.1:8546), then run against Base Sepolia.
 # Every "refused" step is sent as a real transaction with a fixed gas limit, so it lands on chain as a
@@ -33,6 +34,7 @@ USD=000000 # 6 decimals
 # Loan terms (see Gate3.s.sol originate): due times must not precede each account's recovery maturity.
 LOAN1_DUE=1796558400 # 6 Dec 2026 17:30:00 IST (A: recovery tx 3 matures 17:15:55)
 LOAN2_DUE=1796574600 # 6 Dec 2026 22:00:00 IST (B: recovery tx 3 matures 17:17:36)
+LOAN3_DUE=1796625000 # 7 Dec 2026 12:00:00 IST (A: spare recovery tx 4 matures 6 Dec 17:28:24)
 
 OUT=${OUT:-gate3-out}
 mkdir -p "$OUT"
@@ -142,6 +144,12 @@ elif [ "$PHASE" = tomorrow ]; then
   step a11-fixture-customer-pays "fixtureMint(address,uint256)" "$A" "200$USD"
   step a12-collect-capped-at-debt "collect(uint256)" 1
   refuse a13-collect-after-close "$FAC" "$("$CAST" calldata "collect(uint256)" 1)" "$DEPLOYER_PRIVATE_KEY" "WrongState(uint256,uint8)"
+elif [ "$PHASE" = loan3 ]; then
+  # After loan 1 is CLOSED: withdraw A's escape request, then fund loan 3 on A (spare recovery request 4)
+  # for the agent + sdk scene. Same terms as loans 1 and 2.
+  EID=${ESCAPE_ID:-13}
+  step a14-cancel-escape "cancelEscape(address,uint256)" "$A" "$EID"
+  step a15-originate-loan3 "originate(address,uint256,uint256,uint64)" "$A" 3 4 "$LOAN3_DUE"
 elif [ "$PHASE" = release ]; then
   # Loan 2 is repaid, so the rules come off B: the owner swaps the controller out without the 24h wait.
   step b12-release-request "escapeRequest(address)" "$B"
@@ -149,7 +157,7 @@ elif [ "$PHASE" = release ]; then
   step b13-release-approved "release(address,uint256)" "$B" "$RID"
   say "release request on B: bloxTxId $RID"
 else
-  echo "PHASE must be today, tomorrow or release" >&2
+  echo "PHASE must be today, tomorrow, release or loan3" >&2
   exit 1
 fi
 say "== $PHASE done"
