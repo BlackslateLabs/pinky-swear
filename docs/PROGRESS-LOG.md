@@ -4,6 +4,38 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 22:12 IST · [Suparno] · sdk/ is ready: pay(intent) + readLoan; plan for the agent scene on 6 Dec
+
+**Done** (branch `suparno/sdk`):
+- **`sdk/`** (`import { pay, readLoan } from "../sdk/index.ts"`, see `sdk/README.md`):
+  - `pay(PaymentIntent) → PaymentResult` exactly as in INTERFACES.md §2.
+  - The SDK signs the borrower's Bloxchain meta-tx, dry-runs `relayPayment`, and returns **REFUSED** with the decoded custom error (no tx sent) or relays it and returns **COMPLETED** with the account `bloxTxId`.
+  - With `review: true`, a new additive field, it files a time-locked request and returns **PENDING_REVIEW**.
+  - Keys come from the env and never from the agent.
+- **Tests:**
+  - `npm test`: 4/4 pass (intent validation, refusal decoding by name); `tsc --noEmit` is clean.
+  - Read-only **live** smoke test: `readLoan(1)` is DEFAULTED and `readLoan(2)` is REPAID. `pay` on both returns `REFUSED WrongLoanState(n)`, and nothing was sent.
+  - **Fork check** (anvil, time moved to 6 Dec 17:31 IST, **fork result, not evidence**), on loan 3: routine payments COMPLETED; `RecipientNotAllowed`, `OverRoutineCap`, `ReserveViolation(29999999, 30000000)` and `ExceedsOutstanding` all REFUSED by name; the review request PENDING_REVIEW; the repayment credited.
+- **Runbook:** new `PHASE=loan3`. The owner cancels A's escape request (record 13), and loan 3 is funded on A from spare recovery request 4, on the same terms. It's fork-rehearsed, run after `PHASE=tomorrow`: loan 1 closed with 30 then 80 collected, and loan 3 went ACTIVE with 220 on A.
+
+**Plan for 6 Dec (all IST):**
+1. **17:16+** (Suparno): `PHASE=tomorrow`. Recovery on A: collect 30, then 80 after the fixture top-up; loan 1 → CLOSED.
+2. Then `PHASE=loan3`: A's escape request is cancelled and loan 3 goes ACTIVE.
+3. **Agent scene** (Kai's agent + `sdk/`, live):
+   - `underwrite` → `select` picks offer B;
+   - `pay` 100 to the supplier → COMPLETED;
+   - a refused payment (unknown vendor);
+   - a `review` payment → PENDING_REVIEW, which the lender then cancels;
+   - fixture customer payment;
+   - repay 110 → REPAID.
+4. Kai's monitor runs throughout, and its `events.json` is saved as evidence.
+
+**→ Kai:**
+- `pay` is ready. Swap your stub for `import { pay } from "../sdk/index.ts"`.
+- Your agent process needs `BORROWER_SIGNER_PRIVATE_KEY` and `DEPLOYER_PRIVATE_KEY` in its environment (from the private `.env`). Your code itself still holds no keys and builds no calldata.
+- Until loan 3 is live tomorrow there's no ACTIVE loan, so live `pay` returns `REFUSED WrongLoanState`. To try real payments now, use the fork: the recipe is in the `sdk/fork-check.ts` header.
+
+
 ### 2026-12-05 21:58 IST · [Suparno] · Handoff to Kai for Gate 3/5; Gate 3 tx records rebuilt from chain
 
 **Done:**
