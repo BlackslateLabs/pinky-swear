@@ -56,13 +56,11 @@ header.top {
   color: var(--hot);
 }
 header.top nav a {
-  display: inline-block;
   font-size: 15px;
   text-decoration: none;
   padding: 10px 14px;
   border: 1.5px solid var(--dim);
   border-radius: 999px;
-  background: var(--bg);
 }
 header.top nav a:hover,
 header.top nav a:focus-visible {
@@ -99,9 +97,6 @@ header.top nav a:focus-visible {
   stroke-linecap: round;
   shape-rendering: geometricPrecision;
 }
-.h [fill='none'] {
-  fill: none;
-}
 .hu * {
   stroke: var(--soft);
 }
@@ -110,6 +105,29 @@ header.top nav a:focus-visible {
 }
 .ro .led {
   fill: var(--hot);
+}
+.h .po {
+  fill: none;
+  stroke-width: 28;
+}
+.h .pi {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 20;
+}
+.h .pd,
+.h .fine path {
+  fill: none;
+  stroke-width: 2.5;
+}
+.h .po,
+.h .pi,
+.h .pd {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.h .tb {
+  stroke-linecap: butt;
 }
 #thr {
   fill: none;
@@ -140,7 +158,6 @@ header.top nav a:focus-visible {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
   margin: 0 auto;
   max-width: 900px;
   padding: 0 20px;
@@ -244,6 +261,10 @@ footer.end small {
 }
 
 /* ------------------------------------------------------------ live page */
+/* the live page scrolls under its header, so the header scrolls away with it */
+.live header.top {
+  position: absolute;
+}
 .live main {
   max-width: 1040px;
   margin: 0 auto;

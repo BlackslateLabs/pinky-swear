@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { REPO_URL } from '../config'
 import { useMedia } from '../hooks'
-import { HUMAN, LAYOUT, ROBOT, TOP_TIP, type HandArt } from './hands'
+import { HUMAN, LAYOUT, ROBOT, pinkies, type HandArt } from './hands'
 
 /** One caption at a time; each turns on at its scroll cut. Copy and cuts are the approved design's. */
 const CAPTIONS: { at: number; text: ReactNode }[] = [
@@ -21,15 +21,23 @@ const ease = (x: number) => {
   return x * x * (3 - 2 * x)
 }
 
-function Hand({ art, id, tipId }: { art: HandArt; id: string; tipId: string }) {
+const f1 = (n: number) => n.toFixed(1)
+
+/** `?p=0.45` pins the story at one moment (for checking frames). */
+const PINNED = parseFloat(new URLSearchParams(window.location.search).get('p') ?? '')
+
+/** Layering: back → pinky ink → body → details → pinky fill → pinky marks → front. */
+function Hand({ art, id }: { art: HandArt; id: string }) {
+  const html = (__html: string) => (__html ? <g dangerouslySetInnerHTML={{ __html }} /> : null)
   return (
-    <g id={id} className={`h ${art.cls}`}>
-      <g dangerouslySetInnerHTML={{ __html: art.back }} />
-      <g>
-        <g dangerouslySetInnerHTML={{ __html: art.prox }} />
-        <g id={tipId} dangerouslySetInnerHTML={{ __html: art.dist }} />
-      </g>
-      <g dangerouslySetInnerHTML={{ __html: art.fist }} />
+    <g id={id} className={art.cls}>
+      {html(art.back)}
+      <path className="po" id={`${id}o`} />
+      {html(art.body)}
+      {html(art.det)}
+      <path className="pi" id={`${id}i`} />
+      <path className="pd" id={`${id}k`} />
+      {html(art.front)}
     </g>
   )
 }
@@ -40,8 +48,8 @@ export function Landing() {
   const hintRef = useRef<HTMLDivElement>(null)
   const capRefs = useRef<(HTMLParagraphElement | null)[]>([])
   const reduce = useMedia('(prefers-reduced-motion: reduce)')
-  // Narrow screens get a tighter crop of the same scene so the hands read larger.
-  const narrow = useMedia('(max-width: 640px)')
+  // Narrow screens frame the middle of the scene so the hands stay large.
+  const narrow = useMedia('(max-width: 699.98px)')
 
   useEffect(() => {
     if (!storyRef.current || !svgRef.current || !hintRef.current) return
@@ -50,10 +58,11 @@ export function Landing() {
     const hint: HTMLDivElement = hintRef.current
     const q = <T extends Element>(id: string) => svg.querySelector<T>(`#${id}`)!
     const L = q<SVGGElement>('L')
-    const Ld = q<SVGGElement>('Ld')
     const R = q<SVGGElement>('R')
-    const Rd = q<SVGGElement>('Rd')
     const Rtop = q<SVGGElement>('Rtop')
+    const d = (id: string) => q<SVGPathElement>(id)
+    const [Lo, Li, Lk, Ro, Ri, Rk] = ['Lo', 'Li', 'Lk', 'Ro', 'Ri', 'Rk'].map(d)
+    const [Rpo, Rpi, Rto, Rti, Rtk] = ['Rpo', 'Rpi', 'Rto', 'Rti', 'Rtk'].map(d)
     const thr = q<SVGPathElement>('thr')
     const halo = q<SVGCircleElement>('halo')
     const owe = q<SVGTextElement>('owe')
@@ -71,35 +80,46 @@ export function Landing() {
       target = clamp(-r.top / (r.height - window.innerHeight))
     }
 
-    const tip = (art: HandArt, curl: number) =>
-      `translate(${art.tipPivot.x} ${art.tipPivot.y}) rotate(${art.curlDeg * curl})`
-
     function render(p: number, t: number) {
       const S = (a: number, b: number) => ease((p - a) / (b - a))
       const Lin = (a: number, b: number) => clamp((p - a) / (b - a))
+      // Fingers curl before the hands meet and straighten only after the hands have pulled apart,
+      // so two straight pinkies never sit on top of each other.
       const ap = S(0.04, 0.26)
-      const un = S(0.88, 0.97)
-      const cu = S(0.17, 0.32) * (1 - un)
+      const un = S(0.86, 0.94)
+      const cu = S(0.1, 0.24) * (1 - S(0.93, 0.99))
       const lx = LAYOUT.human.x + LAYOUT.approach * ap - LAYOUT.release * un
       const rx = LAYOUT.robot.x - LAYOUT.approach * ap + LAYOUT.release * un
       const bob = reduce ? 0 : Math.sin(t / 700) * 4 * (1 - cu)
       const ly = LAYOUT.human.y + bob
       const ry = LAYOUT.robot.y - bob
 
-      L.setAttribute('transform', `translate(${lx} ${ly})`)
-      Ld.setAttribute('transform', tip(HUMAN, cu))
-      R.setAttribute('transform', `translate(${rx} ${ry}) scale(-1 1)`)
-      const rd = tip(ROBOT, cu)
-      Rd.setAttribute('transform', rd)
-      Rtop.setAttribute('transform', `translate(${rx} ${ry}) scale(-1 1) ${rd}`)
+      L.setAttribute('transform', `translate(${f1(lx)} ${f1(ly)})`)
+      const rt = `translate(${f1(rx)} ${f1(ry)}) scale(-1 1)`
+      R.setAttribute('transform', rt)
+      Rtop.setAttribute('transform', rt)
 
+      const pk = pinkies(cu)
+      Lo.setAttribute('d', pk.human.finger)
+      Li.setAttribute('d', pk.human.finger)
+      Lk.setAttribute('d', pk.human.marks)
+      Ro.setAttribute('d', pk.robot.finger)
+      Ri.setAttribute('d', pk.robot.finger)
+      Rk.setAttribute('d', pk.robot.marks)
+      Rpo.setAttribute('d', pk.top.tip)
+      Rpi.setAttribute('d', pk.top.tip)
+      Rto.setAttribute('d', pk.top.finger)
+      Rti.setAttribute('d', pk.top.finger)
+      Rtk.setAttribute('d', pk.top.marks)
+
+      halo.setAttribute('cx', f1((lx + rx) / 2))
       halo.setAttribute('opacity', (cu * (1 - 0.7 * un)).toFixed(3))
 
       // Thread between the two fists: slack, then taut while the loan is live, then it drops away.
-      const ax = lx + HUMAN.threadAnchor.x
-      const ay = ly + HUMAN.threadAnchor.y
-      const bx = rx - ROBOT.threadAnchor.x // robot is mirrored
-      const by = ry + ROBOT.threadAnchor.y
+      const ax = lx + LAYOUT.human.threadAnchor[0]
+      const ay = ly + LAYOUT.human.threadAnchor[1]
+      const bx = rx - LAYOUT.robot.threadAnchor[0] // robot is mirrored
+      const by = ry + LAYOUT.robot.threadAnchor[1]
       const show = S(0.3, 0.37)
       const taut = S(0.56, 0.63) * (1 - un)
       const jit = reduce ? 0 : Math.sin(t / 18) * 2.2 * taut
@@ -150,7 +170,8 @@ export function Landing() {
     }
 
     const frame = (t: number) => {
-      cur += (target - cur) * (reduce ? 1 : 0.12)
+      if (!Number.isNaN(PINNED)) target = PINNED
+      cur += (target - cur) * (reduce || !Number.isNaN(PINNED) ? 1 : 0.12)
       render(cur, t)
       raf = visible ? requestAnimationFrame(frame) : 0
     }
@@ -195,7 +216,7 @@ export function Landing() {
           <div className="stage">
             <svg
               ref={svgRef}
-              viewBox={narrow ? '170 110 860 640' : '0 0 1200 700'}
+              viewBox={narrow ? '250 170 700 440' : '0 0 1200 700'}
               role="img"
               aria-label="A human pinky and a robot pinky hook together; a pink thread carries a loan to the robot and the repayment back, then they let go."
             >
@@ -205,7 +226,7 @@ export function Landing() {
                   <stop offset="1" stopColor="#FF3D8B" stopOpacity="0" />
                 </radialGradient>
               </defs>
-              <circle id="halo" cx="600" cy="392" r="240" fill="url(#glow)" opacity="0" />
+              <circle id="halo" cx="600" cy="390" r="240" fill="url(#glow)" opacity="0" />
               <path id="thr" d="" />
               <g id="dots">
                 {Array.from({ length: DOTS }, (_, i) => (
@@ -214,9 +235,16 @@ export function Landing() {
               </g>
               <text id="owe" x="600" y="640" opacity="0" />
               <g id="hands">
-                <Hand art={ROBOT} id="R" tipId="Rd" />
-                <Hand art={HUMAN} id="L" tipId="Ld" />
-                <g id="Rtop" className={`h ${TOP_TIP.cls}`} dangerouslySetInnerHTML={{ __html: TOP_TIP.dist }} />
+                <Hand art={ROBOT} id="R" />
+                <Hand art={HUMAN} id="L" />
+                {/* the robot's rising half, redrawn on top so the pinkies interlock */}
+                <g id="Rtop" className={ROBOT.cls}>
+                  <path className="po" id="Rpo" />
+                  <path className="pi" id="Rpi" />
+                  <path className="po tb" id="Rto" />
+                  <path className="pi tb" id="Rti" />
+                  <path className="pd" id="Rtk" />
+                </g>
               </g>
             </svg>
             <div className="hint" ref={hintRef}>
