@@ -4,6 +4,19 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-05 20:50 IST · [Suparno] · web/: three hero fixes after review (PR #3)
+
+**Done** (branch `suparno/web`):
+- `0211a86`: removed the preview-only "Signal · move your cursor" label and its empty top row. The overlay is now just the sentence and the two buttons.
+- `87d4e22`: on narrow portrait screens (width < 600 and taller than wide) the wordmark stacks as "pinky-" / "swear" on a 5px grid. At 360×740 the letters are about 60px tall, up from about 30px. Desktop is unchanged.
+- `f36743b`: `#live` header link says "home" instead of the old story's "the swear".
+- Checks: `npm run build` passed (index 249.25 kB, gzip 81.00 kB). `npm run lint` (oxlint) reported no warnings.
+- Screenshots: production build, real 360×740 and 1280×800 viewports set over the DevTools protocol, with motion on and with reduced motion. The wordmark is legible and `scrollWidth` equals the viewport width.
+
+**Next:** PR #3 waits for a human merge, after PR #4 so `#live` shows the deployed contracts.
+
+**Blocked / needs:** nothing.
+
 ### 2026-12-05 20:46 IST · [Kai] · Borrower, underwriter and read-only monitor
 
 **Done:** Confirming Kai owns agents and monitor. Deterministic demo pricing and selection, funded routine intents, no keys or signing. The caller supplies verified configuration. Selection reports modelDriven=false. Monitor polls both accounts as lender and confirms known facility loans by state when configured. BasicAccount ABI matches PracticalParticle upstream at the agreed pin.
@@ -47,6 +60,67 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 - recovery on loan 1 after 6 Dec 17:15:55 IST.
 
 **→ Kai:** `deployments/base-sepolia.json` is now **live**: Controller, CreditFacility and TestToken addresses are filled in, and the ABIs are in `deployments/abi/`. Point `agents/` and `monitor/` at these addresses.
+
+
+### 2026-12-05 20:44 IST · [Suparno] · web/: landing is now the Signal hero; scroll story removed (PR #3)
+
+**Done** (branch `suparno/web`, rebased on `main` after Gate 2):
+- **Dropped the hand/scroll story** in its own commit: `Landing`, `hands.ts`, the thread, dots and captions, and `the-swear.html`. `#live` is untouched.
+- **Landing = Signal hero**, ported from section 3 of `web/design-reference/hero-previews.html`:
+  - A full-screen canvas of pink glyphs (`# + * :`). It springs into the "pinky-swear" wordmark (5.2 s), then a pulse line, a ring and drifting dust (3.2 s each), on a loop.
+  - The cursor or a finger scatters the glyphs. Fast glyphs turn into a pale `·`, and trails come from a 0.55-alpha background fill.
+  - The overlay matches the reference: the label top-right, one sentence bottom-left, and two buttons ("See it live" → `#live`, "GitHub").
+  - The code is split into modules in `web/src/landing/signal/`: `engine.ts`, `shapes.ts`, `pointer.ts` and `field.ts`.
+  - The loop pauses when the hero is off-screen or the tab is hidden, and DPR is capped at 2.
+  - Targets rebuild on resize, on a 7px grid below 600px and 9px above.
+  - Sora 800 is loaded before the wordmark is sampled.
+  - Reduced motion draws the settled wordmark once and redraws it on resize.
+- **Checks** (`web/`):
+  - `npm run build`: `tsc -b && vite build` passed, `✓ 1309 modules transformed`, `index` 249.28 kB (gzip 80.98 kB), lazy `Live` 338.54 kB (gzip 91.76 kB).
+  - `npm run lint` (oxlint): exit 0, no warnings.
+- **Rendering** (headless Chrome over DevTools, 1280×800 and 360×740):
+  - Headless rAF is unreliable, so a harness imported `signal/field.ts` and stepped frames by hand at a fixed 60 fps clock.
+  - Screenshots of each phase: the wordmark at 3.5 s, pulse at 8 s, ring at 11.5 s, dust at 14.5 s, and the re-formed wordmark at 19.5 s.
+  - A cursor scatter (synthetic pointer events) and the reduced-motion still from the production build.
+  - No horizontal scroll at 360px. `document.fonts.check('800 64px Sora')` returned true.
+  - The production loop animates: consecutive canvas samples differ once the tab is in front.
+
+**Next:** Live page picks up Controller, CreditFacility and TestToken as soon as the live Gate 2 run fills their addresses.
+
+**Blocked / needs:** nothing.
+
+
+### 2026-12-05 18:10 IST · [Suparno] · web/: landing story + #live status page (branch `suparno/web`)
+
+**Done:**
+- **Landing page (`#`)** is a React port of the approved `web/design-reference/the-swear.html`. It keeps the same scene, scroll timing, thread, 10-out / 11-back money dots, owe counter, captions and footer.
+  - The footer's "See a live account" now opens `#live` instead of a hardcoded address.
+  - All hand geometry is isolated in `web/src/landing/hands.ts` (path strings, pinky pivots, thread anchors, layout), so the hand redraw in progress drops in without touching the animation code.
+  - Narrow screens get a tighter crop. The animation loop pauses off-screen. `prefers-reduced-motion` is respected.
+- **Live page (`#live`)** shows real Base Sepolia state only, read with viem from `https://sepolia.base.org`:
+  - Accounts A and B: each recovery request's on-chain status, release time and live countdown (with a progress thread across the 24h lock); the spare requests; relayer, owner and recovery; the time lock; pending ids; and whether it is an official factory clone.
+  - Each request is cross-checked against the deployments file (target, `activate(loanId)`). An escape attempt (a pending `BROADCASTER_UPDATE` / `OWNERSHIP_TRANSFER`) is flagged.
+  - Loans 1–5: `RecoverySwitch.activatedAt` (all off right now). Facility state and outstanding come from the `docs/INTERFACES.md` read surface, which stays idle while `CreditFacility` is `null`.
+  - Contracts: `null` entries show as "not deployed yet". Roles. Every tx hash links to Basescan with its receipt status. All 15 Base hashes read back as `success`; the bridge deposit is labelled Sepolia L1.
+  - Gated getters are `eth_call`ed with `from` = lender (per `accessControl.note`). No keys and no transactions.
+  - The public RPC caps at about 25 calls/s, so reads are batched, kept to about 20 per poll, staggered, and retried after more than 1s.
+  - The payment "traffic" view is an empty, honest slot (`web/src/live/Traffic.tsx`) until there's real controller data.
+- **Old scaffold:** kept the toolchain, the deployments-JSON config approach, the lender-as-reader pattern and the `getTransaction` decoding. Replaced the stock Vite template page and CSS, the unused UI kit and the guessed op-name tables.
+- **Checks** (`web/`):
+  - `npm run build`: `tsc -b && vite build` passed, `✓ 1306 modules transformed`, `index` 252.15 kB (gzip 81.91 kB), lazy `Live` chunk 338.54 kB (gzip 91.76 kB).
+  - `npm run lint` (oxlint): exit 0, no warnings.
+- **Redrawn hands (follow-up commit):** ported the final art from the updated `the-swear.html`: a 3-joint pinky chain, interlocking pinkies and the new timing. Frames at `?p=0.18 / 0.25 / 0.45 / 0.92` match the reference in headless Chrome at 1280 and 360, and build and lint still pass.
+- **Rendering:** checked in headless Chrome through DevTools at 360×740 and 1280×900.
+  - No horizontal scroll on either page at 360px (`scrollWidth` = `clientWidth`).
+  - Captions and the owe counter step correctly through the scroll (e.g. "lent $44" at 45%, "owes $110" at 62%).
+  - `#live` loads its data without RPC errors at both widths.
+
+**Next:** Show controller adoption and facility state once `deployments/base-sepolia.json` has those addresses.
+
+**Blocked / needs:** nothing.
+
+**→ Kai:** `web/` only reads `deployments/base-sepolia.json`. If the monitor ends up serving `MonitorEvent[]`, say where in the log and the live page can show it.
+
 
 ### 2026-12-05 17:59 IST · [Suparno] · Gate 2 contracts + fork tests on the live accounts (PR, not deployed)
 
