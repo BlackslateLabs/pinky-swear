@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pinky-swear · hero previews</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: mood first; the visual is the page, words stay small.
+   IDEA: three full-screen hero candidates, none of them illustrating the product.
+   PICTURE: a glossy pink liquid (shader), a chrome-pink blob (raymarched), a glyph field that forms and scatters.
+   COLOUR and TYPE: near-black with hot pink and pale pink; Sora + JetBrains Mono.
+   LAYOUT: one hero per screen; wordmark top-left, one sentence and two buttons bottom-left. */
+:root{color-scheme:dark;--bg:#0E0A10;--ink:#FFE4EE;--soft:#FFD0E1;--hot:#FF3D8B;--dim:#a07a8c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-snap-type:y proximity}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
+nav.pick{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(14,10,16,.6);backdrop-filter:blur(10px);border:1px solid rgba(255,228,238,.12)}
+nav.pick a{font:500 13px "JetBrains Mono",monospace;text-decoration:none;color:var(--soft);padding:10px 14px;border-radius:999px;white-space:nowrap}
+nav.pick a:hover,nav.pick a:focus-visible{background:rgba(255,61,139,.18);outline:none}
+.hero{position:relative;height:100vh;height:100svh;overflow:hidden;scroll-snap-align:start}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(70px,9vh,90px) max(5vw,18px) clamp(26px,6vh,56px);pointer-events:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mark{font-weight:800;font-size:22px;letter-spacing:-.01em}
+.mark b{color:var(--hot)}
+.lab{font:500 13px "JetBrains Mono",monospace;color:var(--dim)}
+.bottom{display:flex;flex-direction:column;gap:16px;max-width:560px}
+.bottom p{margin:0;font-size:clamp(17px,2vw,21px);line-height:1.4;color:var(--ink);text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;pointer-events:auto}
+.btns a{text-decoration:none;font-size:15px;padding:12px 18px;border-radius:999px;border:1.5px solid rgba(255,228,238,.35);color:var(--ink);background:rgba(14,10,16,.35);backdrop-filter:blur(6px)}
+.btns a.go{background:var(--hot);border-color:var(--hot);color:var(--bg);font-weight:600}
+.btns a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.nogl{position:absolute;inset:0;background:radial-gradient(60% 60% at 60% 40%,#7a1240,#0E0A10)}
+</style>
+</head>
+<body>
+<nav class="pick" aria-label="Previews"><a href="#liquid">1 · Liquid</a><a href="#object">2 · Object</a><a href="#signal">3 · Signal</a></nav>
+
+<section class="hero" id="liquid">
+  <canvas id="cLiquid" aria-label="A slow glossy pink liquid that ripples around the cursor"></canvas>
+  <div class="over">
+    <div class="top"><div class="mark">pinky<b>-</b>swear</div><div class="lab">1 · Liquid · move your cursor</div></div>
+    <div class="bottom">
+      <p>Short-term credit for AI agents. Their own wallet keeps the promise.</p>
+      <div class="btns"><a class="go" href="#signal">See it live</a><a href="https://github.com/BlackslateLabs/pinky-swear">GitHub</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="hero" id="object">
+  <canvas id="cObject" aria-label="A glossy chrome-pink blob that slowly turns and leans toward the cursor"></canvas>
+  <div class="over">
+    <div class="top"><div class="mark">pinky<b>-</b>swear</div><div class="lab">2 · Object · move your cursor, scroll</div></div>
+    <div class="bottom">
+      <p>Short-term credit for AI agents. Their own wallet keeps the promise.</p>
+      <div class="btns"><a class="go" href="#signal">See it live</a><a href="https://github.com/BlackslateLabs/pinky-swear">GitHub</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="hero" id="signal">
+  <canvas id="cSignal" aria-label="A field of pink glyphs that keeps forming the wordmark, a pulse and a ring, and scatters around the cursor"></canvas>
+  <div class="over">
+    <div class="top"><div class="mark" style="visibility:hidden">pinky-swear</div><div class="lab">3 · Signal · move your cursor</div></div>
+    <div class="bottom">
+      <p>Short-term credit for AI agents. Their own wallet keeps the promise.</p>
+      <div class="btns"><a class="go" href="#liquid">See it live</a><a href="https://github.com/BlackslateLabs/pinky-swear">GitHub</a></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------------- shared WebGL helper
+function glHero(canvas, frag, scale) {
+  const gl = canvas.getContext('webgl', {antialias: false, premultipliedAlpha: false});
+  if (!gl) { const d = document.createElement('div'); d.className = 'nogl'; canvas.replaceWith(d); return null; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, frag));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n);
+  const u = {R: U('R'), T: U('T'), M: U('M'), A: U('A'), S: U('S')};
+  const fit = () => { const d = Math.min(devicePixelRatio || 1, 1.5) * scale, r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(2, r.width * d | 0); canvas.height = Math.max(2, r.height * d | 0); gl.viewport(0, 0, canvas.width, canvas.height); };
+  const roG = new ResizeObserver(fit); roG.observe(canvas); fit();
+  return (t, mx, my, amt, s) => { gl.uniform2f(u.R, canvas.width, canvas.height); gl.uniform1f(u.T, t);
+    gl.uniform2f(u.M, mx, my); gl.uniform1f(u.A, amt); gl.uniform1f(u.S, s); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+}
+
+// pointer per hero, in 0..1 with y up; `amt` eases toward 1 while the pointer moves
+function pointer(el) {
+  const st = {x: .5, y: .5, tx: .5, ty: .5, amt: 0, last: -1e9};
+  const mv = e => { const r = el.getBoundingClientRect(); st.tx = (e.clientX - r.left) / r.width; st.ty = 1 - (e.clientY - r.top) / r.height; st.last = performance.now(); };
+  el.addEventListener('pointermove', mv); el.addEventListener('pointerdown', mv);
+  st.step = now => { st.x += (st.tx - st.x) * .08; st.y += (st.ty - st.y) * .08; const on = now - st.last < 900 ? 1 : 0; st.amt += (on - st.amt) * .04; };
+  return st;
+}
+
+// run a hero's frame loop only while it is on screen
+function loop(el, fn) {
+  let vis = false, raf = 0;
+  const tick = now => { fn(now); if (vis && !reduce) raf = requestAnimationFrame(tick); };
+  const io = new IntersectionObserver(es => { vis = es[0].isIntersecting; cancelAnimationFrame(raf); if (vis) raf = requestAnimationFrame(tick); }, {threshold: .02});
+  io.observe(el);
+}
+
+// ---------------------------------------------------------------- 1 · Liquid
+const LIQ = `precision highp float;
+uniform vec2 R;uniform float T;uniform vec2 M;uniform float A;
+vec2 MP;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*1.9+vec2(1.7,9.2);a*=.48;}return s;}
+float field(vec2 p){
+ vec2 q=vec2(fbm(p+vec2(0.,T*.05)),fbm(p+vec2(5.2,1.3)-T*.04));
+ vec2 r=vec2(fbm(p+3.*q+vec2(1.7,9.2)+T*.03),fbm(p+3.*q+vec2(8.3,2.8)));
+ float h=fbm(p+3.*r);
+ float d=length(p-MP);
+ h+=A*.05*sin(d*34.-T*5.)*exp(-d*7.);
+ return h;}
+void main(){
+ vec2 p=(gl_FragCoord.xy-.5*R)/R.y*1.05;
+ MP=(M*R-.5*R)/R.y*1.05;
+ float e=.012,h=field(p),hx=field(p+vec2(e,0.)),hy=field(p+vec2(0.,e));
+ vec3 n=normalize(vec3(h-hx,h-hy,e*.55));
+ vec3 L=normalize(vec3(-.45,.6,.65));
+ float dif=max(dot(n,L),0.);
+ float spe=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),24.);
+ vec3 c0=vec3(.055,.04,.063),c1=vec3(.25,.03,.13),c2=vec3(1.,.24,.55),c3=vec3(1.,.9,.94);
+ vec3 c=mix(c0,c1,smoothstep(.26,.46,h));c=mix(c,c2,smoothstep(.46,.72,h));
+ vec3 col=c*(.3+.95*dif)+spe*c3*.85+pow(1.-n.z,2.5)*c2*.35;
+ vec2 uv=gl_FragCoord.xy/R;col*=.55+.45*smoothstep(1.25,.25,length(uv-.5)*1.6);
+ gl_FragColor=vec4(pow(col,vec3(.95)),1.);}`;
+{
+  const el = $('liquid'), draw = glHero($('cLiquid'), LIQ, .6), pt = pointer(el);
+  if (draw) { const t0 = performance.now(); loop(el, now => { pt.step(now); draw((now - t0) / 1000 + 20, pt.x, pt.y, pt.amt, 0); }); if (reduce) draw(24, .5, .5, 0, 0); }
+}
+
+// ---------------------------------------------------------------- 2 · Object (raymarched)
+const OBJ = `precision highp float;
+uniform vec2 R;uniform float T;uniform vec2 M;uniform float S;
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float map(vec3 p){
+ p.xz*=rot(T*.18+(M.x-.5)*1.2);p.yz*=rot((M.y-.5)*-.8);
+ p.xz*=rot(p.y*S*1.6);
+ float d=length(p)-.85;
+ for(int i=0;i<4;i++){float f=float(i);
+  vec3 c=vec3(sin(T*.55+f*2.1),cos(T*.47+f*1.7)*.8,sin(T*.4+f*2.9))*.78;
+  d=smin(d,length(p-c)-.42,.6);}
+ d+=.025*sin(p.x*5.+T)*sin(p.y*5.+T*1.3)*sin(p.z*5.+T*.7);
+ return d;}
+vec3 nor(vec3 p){vec2 e=vec2(.0015,-.0015);
+ return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
+vec3 env(vec3 d){
+ vec3 c=mix(vec3(.02,.012,.025),vec3(.16,.03,.09),smoothstep(-1.,1.,d.y));
+ c+=vec3(1.,.93,.96)*smoothstep(.9,.97,d.y)*1.6;
+ c+=vec3(1.,.24,.55)*smoothstep(.72,.92,dot(d,normalize(vec3(1.,.15,.35))))*1.8;
+ c+=vec3(1.,.75,.86)*smoothstep(.86,.97,dot(d,normalize(vec3(-1.,-.25,.5))))*1.1;
+ return c;}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;
+ vec3 ro=vec3(0.,0.,6.2),rd=normalize(vec3(uv,-1.9));
+ float t=0.,d;bool hit=false;
+ for(int i=0;i<90;i++){d=map(ro+rd*t);if(d<.001){hit=true;break;}t+=d*.9;if(t>9.)break;}
+ vec3 bg=vec3(.055,.04,.063)+vec3(1.,.24,.55)*.10*exp(-dot(uv,uv)*4.);
+ if(!hit){gl_FragColor=vec4(bg,1.);return;}
+ vec3 col;
+ {vec3 p=ro+rd*t,n=nor(p),v=-rd,rf=reflect(rd,n);
+  float fr=pow(1.-max(dot(n,v),0.),3.);
+  vec3 base=vec3(1.,.24,.55)*(.06+.5*max(dot(n,normalize(vec3(.5,.8,.6))),0.));
+  col=mix(base,env(rf)*vec3(1.,.72,.86),.35+.65*fr);
+  col+=pow(max(dot(rf,normalize(vec3(.4,.8,.5))),0.),60.)*.9;}
+ col=col/(1.+col*.35);
+ gl_FragColor=vec4(pow(col,vec3(.4545)),1.);}`;
+{
+  const el = $('object'), draw = glHero($('cObject'), OBJ, .7), pt = pointer(el);
+  if (draw) { const t0 = performance.now(); loop(el, now => { pt.step(now);
+    const r = el.getBoundingClientRect(), s = Math.max(-1, Math.min(1, -r.top / innerHeight));
+    draw((now - t0) / 1000 + 3, pt.x, pt.y, 0, s); }); if (reduce) draw(5, .5, .5, 0, 0); }
+}
+
+// ---------------------------------------------------------------- 3 · Signal (glyph particles)
+{
+  const el = $('signal'), cv = $('cSignal'), cx = cv.getContext('2d'), pt = pointer(el);
+  const GLYPHS = '#+*:·';
+  let W = 0, H = 0, parts = [], shapes = [], shapeI = 0, nextSwap = 0, gap = 9;
+  const offs = document.createElement('canvas'), oc = offs.getContext('2d', {willReadFrequently: true});
+  function sampleText(txt) {
+    offs.width = W; offs.height = H; oc.clearRect(0, 0, W, H);
+    let fs = Math.min(W * .17, H * .3); oc.font = `800 ${fs}px Sora, sans-serif`;
+    while (oc.measureText(txt).width > W * .86 && fs > 20) { fs -= 4; oc.font = `800 ${fs}px Sora, sans-serif`; }
+    oc.textAlign = 'center'; oc.textBaseline = 'middle'; oc.fillStyle = '#fff'; oc.fillText(txt, W / 2, H * .44);
+    const d = oc.getImageData(0, 0, W, H).data, pts = [];
+    for (let y = 0; y < H; y += gap) for (let x = 0; x < W; x += gap) if (d[(y * W + x) * 4 + 3] > 128) pts.push([x, y]);
+    return pts;
+  }
+  const ring = n => Array.from({length: n}, (_, i) => { const a = i / n * Math.PI * 2, r = Math.min(W, H) * (.24 + .03 * (i % 3)); return [W / 2 + r * Math.cos(a), H * .44 + r * Math.sin(a)]; });
+  const pulse = n => Array.from({length: n}, (_, i) => { const u = i / n, x = W * (.1 + .8 * u), k = (u - .5) * 14;
+    const y = H * .44 - Math.exp(-k * k) * H * .22 * Math.cos(k * 3) + ((i % 4) - 1.5) * 3; return [x, y]; });
+  function build() {
+    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    W = r.width | 0; H = r.height | 0; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    gap = W < 600 ? 7 : 9;
+    const word = sampleText('pinky-swear'), n = word.length;
+    shapes = [word, pulse(n), ring(n), null];
+    parts = Array.from({length: n}, (_, i) => ({x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, g: GLYPHS[i % 4], i}));
+    shapeI = 0; nextSwap = 0;
+    if (reduce) { parts.forEach(p => { const [tx, ty] = shapes[0][p.i % shapes[0].length]; p.x = tx; p.y = ty; }); frame(0); }
+  }
+  const target = (p, now) => { const s = shapes[shapeI]; if (!s) return [W / 2 + Math.sin(p.i * 12.9 + now / 1400) * W * .45, H * .44 + Math.cos(p.i * 7.3 + now / 1700) * H * .38]; return s[p.i % s.length]; };
+  function frame(now) {
+    if (now > nextSwap) { shapeI = nextSwap === 0 ? 0 : (shapeI + 1) % shapes.length; nextSwap = now + (shapeI === 0 ? 5200 : 3200); }
+    pt.step(now);
+    const mx = pt.x * W, my = (1 - pt.y) * H, rad = Math.min(W, H) * .16;
+    cx.fillStyle = 'rgba(14,10,16,.55)'; cx.fillRect(0, 0, W, H);
+    cx.font = `700 ${gap + 2}px JetBrains Mono, monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (const p of parts) {
+      const [tx, ty] = target(p, now);
+      p.vx += (tx - p.x) * .018; p.vy += (ty - p.y) * .018;
+      const dx = p.x - mx, dy = p.y - my, dd = dx * dx + dy * dy;
+      if (pt.amt > .05 && dd < rad * rad) { const f = (1 - Math.sqrt(dd) / rad) * 4 * pt.amt; const m = Math.sqrt(dd) || 1; p.vx += dx / m * f; p.vy += dy / m * f; }
+      p.vx *= .86; p.vy *= .86; p.x += p.vx; p.y += p.vy;
+      const sp = Math.abs(p.vx) + Math.abs(p.vy);
+      cx.fillStyle = sp > 2.2 ? 'rgba(255,208,225,.55)' : '#FF3D8B';
+      cx.fillText(sp > 2.2 ? '·' : p.g, p.x, p.y);
+    }
+  }
+  const roS = new ResizeObserver(build); roS.observe(cv); build();
+  if (!reduce) loop(el, frame);
+}
+}
+</script>
+</body>
+</html>
