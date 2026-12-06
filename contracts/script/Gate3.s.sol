@@ -22,6 +22,7 @@ import {Controller} from "../src/Controller.sol";
 ///   pay(loanId, to, amount)                            borrower signs, deployer relays via the controller
 ///   requestSensitive(loanId, to, amount)               borrower files a PENDING transfer; deployer publishes it
 ///   cancelSensitive(loanId, bloxTxId)                  lender cancels it on the account; deployer publishes it
+///   approveSensitive(loanId, bloxTxId)                 lender signs an approval of the stored record; deployer relays it
 ///   fixtureMint(to, amount)                            deployer mints pUSD (a FIXTURE, never revenue)
 ///   escapeRequest(account)                             owner asks to replace the controller (24h direct path)
 ///   cancelEscape(account, bloxTxId)                    owner withdraws that request (immediate)
@@ -124,6 +125,35 @@ contract Gate3 is Script {
         controller.reportSensitiveCancelled(loanId, bloxTxId);
         vm.stopBroadcast();
         console2.log("sensitive request CANCELLED; bloxTxId", bloxTxId);
+    }
+
+    /// The lender approves a held payment. The lender signs SIGN_META_APPROVE over the STORED record
+    /// (built from the mined record, so `bloxTxId` must already exist); the deployer relays it through
+    /// the controller, which re-checks the loan state and the reserve at execution time.
+    function approveSensitive(uint256 loanId, uint256 bloxTxId) external {
+        address account = facility.loan(loanId).account;
+        BasicAccount acct = BasicAccount(payable(account));
+        address lender = vm.envAddress("LENDER_ADDRESS");
+        vm.startPrank(lender); // role-gated reads
+        EngineBlox.MetaTxParams memory p = acct.createMetaTxParams(
+            account,
+            GCD.APPROVE_TIMELOCK_EXECUTION_META_SELECTOR,
+            EngineBlox.TxAction.SIGN_META_APPROVE,
+            META_DEADLINE_SEC,
+            0,
+            lender
+        );
+        EngineBlox.MetaTransaction memory m = acct.generateUnsignedMetaTransactionForExisting(bloxTxId, p);
+        vm.stopPrank();
+        m.signature = _sig(vm.envUint("LENDER_PRIVATE_KEY"), m.message);
+        vm.startBroadcast(vm.envUint("DEPLOYER_PRIVATE_KEY"));
+        controller.approveSensitive(loanId, m);
+        vm.stopBroadcast();
+        vm.prank(lender); // role-gated read
+        EngineBlox.TxRecord memory rec = acct.getTransaction(bloxTxId);
+        console2.log("sensitive request approved; bloxTxId", bloxTxId);
+        console2.log("  record status (4 CANCELLED 5 COMPLETED)", uint8(rec.status));
+        _loanState(loanId);
     }
 
     // ========================================================= fixtures
