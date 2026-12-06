@@ -5,6 +5,10 @@
 #   RPC=<url> PHASE=tomorrow bash script/gate3.sh   # after A's recovery request matures (6 Dec 17:15:55 IST)
 #   RPC=<url> PHASE=release  bash script/gate3.sh   # B is repaid: owner swaps the controller out via relayGovernance
 #   RPC=<url> PHASE=loan3    bash script/gate3.sh   # after loan 1 closes: cancel A's escape request, fund loan 3 on A
+#   RPC=<url> PHASE=approve SID=<bloxTxId> bash script/gate3.sh  # lender approves a held payment on A's active loan
+#   RPC=<url> PHASE=cancel  SID=<bloxTxId> bash script/gate3.sh  # lender cancels a held payment on A's active loan
+#   RPC=<url> PHASE=topup    bash script/gate3.sh   # fixture customer pays A 200 (self-minted test token)
+#   RPC=<url> PHASE=sandbox  bash script/gate3.sh   # after loan 3 is repaid and no held payment is pending: loan 4 on A, due in 30 days
 #
 # Rehearse first against an anvil fork (RPC=http://127.0.0.1:8546), then run against Base Sepolia.
 # Every "refused" step is sent as a real transaction with a fixed gas limit, so it lands on chain as a
@@ -37,6 +41,7 @@ USD=000000 # 6 decimals
 LOAN1_DUE=1796558400 # 6 Dec 2026 17:30:00 IST (A: recovery tx 3 matures 17:15:55)
 LOAN2_DUE=1796574600 # 6 Dec 2026 22:00:00 IST (B: recovery tx 3 matures 17:17:36)
 LOAN3_DUE=1796625000 # 7 Dec 2026 12:00:00 IST (A: spare recovery tx 4 matures 6 Dec 17:28:24)
+SANDBOX_SEC=$((30 * 86400)) # loan 4 (sandbox) is due this long after the chain's latest block (A: spare recovery tx 5)
 
 OUT=${OUT:-gate3-out}
 mkdir -p "$OUT"
@@ -58,7 +63,7 @@ step() {
   shift
   say "== $name"
   "$FORGE" script script/Gate3.s.sol --rpc-url "$RPC" --broadcast --slow --sig "$@" >"$OUT/$name.txt" 2>&1 || true
-  grep -E "bloxTxId|state \(|outstanding|account balance|collected|fixture|approved|Hash:|Error|revert" "$OUT/$name.txt" | sed 's/^ *//' | tee -a "$LOG" || true
+  grep -E "bloxTxId|state \(|record status|outstanding|account balance|collected|fixture|approved|Hash:|Error|revert" "$OUT/$name.txt" | sed 's/^ *//' | tee -a "$LOG" || true
   grep -q "ONCHAIN EXECUTION COMPLETE & SUCCESSFUL" "$OUT/$name.txt" || {
     say "STEP FAILED: $name (see $OUT/$name.txt)"
     exit 1
@@ -171,8 +176,32 @@ elif [ "$PHASE" = release ]; then
   RID=$(grep -o "escape request PENDING; bloxTxId [0-9]*" "$OUT/b12-release-request.txt" | awk '{print $5}')
   step b13-release-approved "release(address,uint256)" "$B" "$RID"
   say "release request on B: bloxTxId $RID"
+elif [ "$PHASE" = approve ] || [ "$PHASE" = cancel ]; then
+  # A held payment (a review request) on A's loan 3 is resolved by the lender. SID is the account's bloxTxId.
+  : "${SID:?set SID=<bloxTxId of the held payment>}"
+  LOANID=${LOANID:-3}
+  if [ "$PHASE" = approve ]; then
+    step a16-approve-held-payment "approveSensitive(uint256,uint256)" "$LOANID" "$SID"
+  else
+    step a17-cancel-held-payment "cancelSensitive(uint256,uint256)" "$LOANID" "$SID"
+  fi
+elif [ "$PHASE" = topup ]; then
+  # FIXTURE: self-minted test token standing in for a customer payment. Never revenue.
+  step a18-fixture-customer-pays "fixtureMint(address,uint256)" "$A" "200$USD"
+elif [ "$PHASE" = sandbox ]; then
+  # Loan 4 on A, bound to A's spare recovery request 5: a long-lived sandbox loan that stays open.
+  # Needs loan 3 REPAID (one active loan per account) and no pending request on A other than recovery
+  # activations (so every held payment must already be approved or cancelled). Dry-run the contract's
+  # own origination check first so a blocker is named before anything is sent.
+  SBX_DUE=$(( $("$CAST" block latest --field timestamp --rpc-url "$RPC") + SANDBOX_SEC ))
+  say "sandbox loan 4 due $SBX_DUE (chain time + 30 days)"
+  "$CAST" call "$CTRL" "checkOriginationReady(address,uint256,uint256,uint64,address)" "$A" 4 5 "$SBX_DUE" "$BORROWER_SIGNER_ADDRESS"     --rpc-url "$RPC" >"$OUT/a19-precheck.txt" 2>&1 || {
+    say "ABORT: A is not ready for loan 4: $(head -c 300 "$OUT/a19-precheck.txt")"
+    exit 1
+  }
+  step a19-originate-sandbox-loan4 "originate(address,uint256,uint256,uint64)" "$A" 4 5 "$SBX_DUE"
 else
-  echo "PHASE must be today, tomorrow, release or loan3" >&2
+  echo "PHASE must be today, tomorrow, release, loan3, approve, cancel, topup or sandbox" >&2
   exit 1
 fi
 say "== $PHASE done"
