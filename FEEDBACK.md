@@ -51,18 +51,23 @@ Every claim below comes from something we actually did. Transaction links are on
 - Name `releaseTime` in the error, or include the expected record hash in it.
 - `@bloxchain/sdk` already has the right tool (`MetaTransactionSigner.createUnsignedMetaTransactionForExisting(txId, …)`). We found it only after hitting this in Foundry. The contracts docs could point Solidity and script users at the same pattern.
 
-### 2. A meta-tx approval skips the time lock, and that deserves top-level docs
+### 2. The meta-tx path skips the time lock: what that means when a contract is the broadcaster
 
 **What happened:** `EngineBlox._txApprovalWithMetaTx` intentionally does not enforce `releaseTime`.
-- An authorized signer's approval, relayed by a broadcaster, completes a "24-hour" request at once.
-- The NatSpec says so, but it is the single most important fact for anyone building protection on time locks.
-- A dashboard that shows "completes in 23h" is only telling the truth if the broadcaster path is controlled.
+- Bloxchain documents this well. The README has a "Signed paths skip the time lock" callout and an FAQ entry ("Are meta-transactions timelocked?"), and WHITEPAPER §3.3 explains why direct delay and meta authorization are different policies.
+- We read it and designed around it. The point below is the consequence for an app like ours, not a missing doc.
+- An authorized signer's approval, relayed by a broadcaster, completes a "24-hour" request at once. A dashboard that shows "completes in 23h" is only telling the truth if the broadcaster path is controlled.
 
-**How it shaped our design:**
-- Our Controller is the sole broadcaster, and it refuses to relay owner governance while a loan is active: [a04, `CovenantActive`](https://sepolia.basescan.org/tx/0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35).
+**What it means for apps that put a contract in the broadcaster seat:**
+- The time lock binds the direct path only. On the meta path the real limits are who can sign and who can broadcast.
+- So the broadcaster contract's own checks become the policy for everything that arrives by meta-tx, including owner governance.
+- Nothing in the account stops a signed governance approval from skipping the delay. The broadcaster has to refuse it.
+
+**How our Controller compensates:**
+- It refuses governance relays while a loan is active, with `CovenantActive`: [a04](https://sepolia.basescan.org/tx/0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35).
 - Once the loan is repaid, the same path is a feature: the owner's signed approval removed the rules from account B straight away ([b13](https://sepolia.basescan.org/tx/0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf)).
 
-**Suggestion:** state it in the protocol docs and the time-lock guide: "the time lock binds the direct path; the meta-tx path is bounded by who can sign and who can broadcast".
+**Suggestion:** add a short note to the contract-as-broadcaster examples: "if the broadcaster is a contract, it decides which signed requests may be relayed; the account's time lock will not." That is the step we had to work out for ourselves.
 
 ### 3. Two key reads are role-gated, which costs friction but buys no privacy
 
