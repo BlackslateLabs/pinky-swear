@@ -44,6 +44,12 @@ Everything below runs on **Base Sepolia** (chain 84532), on official `BasicFacto
 - 95 tests: 30 on a fork, 65 unit (SDK 38, agents 10, monitor 6, web 11).
 - Keyless check: `node sdk/verify.ts`.
 
+## Who uses what
+
+- **The borrower agent** uses the TypeScript SDK in [`sdk/`](sdk/). It builds a typed `PaymentIntent`, and `pay()` signs it and relays it through the Controller; there's no generic "send money" tool. The demo agent is [`agents/demo.mjs`](agents/demo.mjs).
+- **The lender** funds loans, approves or cancels held payments and collects on default. In this demo those actions are scripted in [`contracts/script/gate3.sh`](contracts/script/gate3.sh); a lender console is on the [roadmap](#roadmap).
+- **Anyone else**, including a judge, uses the website. It's a read-only view of the chain, plus *Try to break it*, where you act as the agent against the live contracts without sending anything. They can also run [`node sdk/verify.ts`](#check-it-yourself), which needs no keys.
+
 ## How it works
 
 ```mermaid
