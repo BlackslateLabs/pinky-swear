@@ -178,7 +178,17 @@
     "gate3.a07-collect-before-recovery": "0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66",
     "gate3.a08-spending-frozen": "0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e",
     "gate3.b12-release-request.updateBroadcasterRequest": "0x19464ec614f931a019dc63a74c4fd99d7627b2f3a2fbdd66af95b38e09adf67c",
-    "gate3.b13-release-approved.relayGovernance": "0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf"
+    "gate3.b13-release-approved.relayGovernance": "0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf",
+    "gate3.a09-activate-recovery.approveTimeLockExecution": "0x630ecfd400369ca2689117c4c43fd2e6585112a37e22e5f896fb5fcf2f1e5b42",
+    "gate3.a10-collect-capped-at-balance.collect": "0x61e5437a09c25448b0781ed8590b998a6d932c5b98f3e7507815fe5e6c7d4313",
+    "gate3.a11-fixture-customer-pays.mint": "0x82a59b9b5e6e2d0a3c99fbe117f9ef3df2728587eaa003f855c1acf774955bfa",
+    "gate3.a12-collect-capped-at-debt.collect": "0x71971e0f0928068eb0a570517557d657ad65e1f0db310935a8c07e997dd46b84",
+    "gate3.a13-collect-after-close": "0x58b6240eaf1ccec01845b5180f8cb34ca89f9003084548cdc37f711959046aa2",
+    "gate3.a14-cancel-escape.updateBroadcasterCancellation": "0xc5629d3bdb7673a051a35a12b51a8fee56584a0be5f5da6ce994b343448bfa46",
+    "gate3.a15-originate-loan3.originate": "0xe942020ac929bbeadfd8abeb503817b6d2f7b029c90713b0ac9380818702fa07",
+    "gate3.a16-approve-held-payment.approveSensitive": "0x8de5db62509eec8b919b88e82774e87d3f8b5959c09d39c7c0326a0378fb6d64",
+    "gate3.a20-approved-vendor-still-not-routine": "0x1a0c4cf4896ffef18df74fa6489ab9d6f019dc2f6a7a8fe1cfd6ba77eecc3c43",
+    "gate3.a18-fixture-customer-pays.mint": "0xd756df8077488937c993d1ccec47cc5adb885e96b658a0b38a42607d1000884f"
   },
   "testToken": {
     "name": "Pinky Test USD",
@@ -218,7 +228,17 @@
     "gate3.a07-collect-before-recovery": "reverted (refused, expected)",
     "gate3.a08-spending-frozen": "reverted (refused, expected)",
     "gate3.b12-release-request.updateBroadcasterRequest": "success",
-    "gate3.b13-release-approved.relayGovernance": "success"
+    "gate3.b13-release-approved.relayGovernance": "success",
+    "gate3.a09-activate-recovery.approveTimeLockExecution": "success",
+    "gate3.a10-collect-capped-at-balance.collect": "success",
+    "gate3.a11-fixture-customer-pays.mint": "success",
+    "gate3.a12-collect-capped-at-debt.collect": "success",
+    "gate3.a13-collect-after-close": "reverted (refused, expected)",
+    "gate3.a14-cancel-escape.updateBroadcasterCancellation": "success",
+    "gate3.a15-originate-loan3.originate": "success",
+    "gate3.a16-approve-held-payment.approveSensitive": "success",
+    "gate3.a20-approved-vendor-still-not-routine": "reverted (refused, expected)",
+    "gate3.a18-fixture-customer-pays.mint": "success"
   },
   "fixtures": {
     "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
@@ -271,6 +291,23 @@
         "newBroadcaster": "roles.setupBroadcaster",
         "result": "controller removed via relayGovernance (allowed because activeLoanOf(B) = 0); B broadcasters = [setupBroadcaster], pending [3, 4]"
       }
+    },
+    "3": {
+      "account": "borrowerA",
+      "terms": {
+        "principal": "100000000",
+        "totalDue": "110000000",
+        "reserve": "30000000",
+        "routineCap": "100000000",
+        "allowedRecipients": [
+          "fixtures.supplier"
+        ],
+        "dueTime": 1796625000,
+        "dueTimeIST": "7/12/2026, 12:00:00 pm IST",
+        "recoveryTxId": 4
+      },
+      "story": "agent's choice: Gemini picked offer B; supplier 100, refused payment simulated, held 80 to a new vendor approved by the lender (account tx 15), routine payment to that vendor refused (a20), fixture customer 200, repaid 110",
+      "stateAfterGate3Today": "REPAID (2), outstanding 0"
     }
   }
 }
