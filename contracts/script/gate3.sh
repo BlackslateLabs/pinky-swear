@@ -10,6 +10,8 @@
 #   RPC=<url> PHASE=topup    bash script/gate3.sh   # fixture customer pays A 200 (self-minted test token)
 #   RPC=<url> PHASE=vendorcheck bash script/gate3.sh  # after approve: a routine 10 to the approved vendor is still refused
 #   RPC=<url> PHASE=sandbox  bash script/gate3.sh   # after loan 3 is repaid and no held payment is pending: loan 4 on A, due in 30 days
+#   RPC=<url> PHASE=exitb    bash script/gate3.sh   # B is released: zero its allowance to the facility, remove the lender's creditor role
+#   RPC=<url> PHASE=exitb-cancel bash script/gate3.sh  # optional, after exitb: cancel B's two spare recovery activations (#3, #4)
 #
 # Rehearse first against an anvil fork (RPC=http://127.0.0.1:8546), then run against Base Sepolia.
 # Every "refused" step is sent as a real transaction with a fixed gas limit, so it lands on chain as a
@@ -80,6 +82,46 @@ for t in b["transactions"]:
 EOF
   # keep this step's own copy (the next step with the same function overwrites forge's *-latest.json)
   cp "broadcast/Gate3.s.sol/84532/${1%%(*}-latest.json" "$OUT/$name.broadcast.json"
+  record --broadcast "$OUT/$name.broadcast.json" --step "$name"
+}
+
+# xstep <name> <sig> : broadcast one ExitB.s.sol step (B's exit). Every step reads the chain first and skips
+# what is already done, so a step that has nothing to send is reported as skipped, not failed.
+# view <sig> : run a read-only ExitB function (no broadcast; needs no gas)
+xview() {
+  "$FORGE" script script/ExitB.s.sol --rpc-url "$RPC" --sig "$1" >"$OUT/exitb-$1.txt" 2>&1 || {
+    say "EXIT CHECK FAILED: $1 (see $OUT/exitb-$1.txt): $(grep -E 'EXIT|revert|Error' "$OUT/exitb-$1.txt" | head -3 | tr '
+' ' ')"
+    exit 1
+  }
+  grep -E "EXIT:" "$OUT/exitb-$1.txt" | sed 's/^ *//' | tee -a "$LOG"
+}
+xstep() {
+  local name=$1 sig=$2 fn
+  fn=${sig%%(*}
+  say "== $name"
+  "$FORGE" script script/ExitB.s.sol --rpc-url "$RPC" --broadcast --slow --sig "$sig" >"$OUT/$name.txt" 2>&1 || true
+  grep -E "EXIT|Hash:|Error|revert" "$OUT/$name.txt" | sed 's/^ *//' | tee -a "$LOG" || true
+  if ! grep -q "ONCHAIN EXECUTION COMPLETE & SUCCESSFUL" "$OUT/$name.txt"; then
+    if grep -q "Script ran successfully" "$OUT/$name.txt" && ! grep -qiE "EXIT (ABORT|FAIL)|Error:|revert" "$OUT/$name.txt"; then
+      say "$name: skipped (nothing to send)"
+      return 0
+    fi
+    say "STEP FAILED: $name (see $OUT/$name.txt)"
+    exit 1
+  fi
+  python - "broadcast/ExitB.s.sol/84532/$fn-latest.json" "$name" <<'EOF2' | tee -a "$LOG"
+import json, sys
+b = json.load(open(sys.argv[1]))
+st = {r["transactionHash"]: r["status"] for r in b["receipts"]}
+bad = [h for h, s in st.items() if s not in ("0x1", 1, "1")]
+for t in b["transactions"]:
+    print(f"{sys.argv[2]}: tx {t['hash']} status {st.get(t['hash'])} {t.get('function') or '?'}")
+if bad or not st:
+    print(f"STEP FAILED: {sys.argv[2]} has a transaction that did not succeed")
+    sys.exit(1)
+EOF2
+  cp "broadcast/ExitB.s.sol/84532/$fn-latest.json" "$OUT/$name.broadcast.json"
   record --broadcast "$OUT/$name.broadcast.json" --step "$name"
 }
 
@@ -222,8 +264,27 @@ elif [ "$PHASE" = vendorcheck ]; then
     exit 1
   }
   refuse a20-approved-vendor-still-not-routine "$CTRL" "$cd20" "$DEPLOYER_PRIVATE_KEY" "RecipientNotAllowed(address)"
+elif [ "$PHASE" = exitb ] || [ "$PHASE" = exitb-cancel ]; then
+  # B's fully clean exit (loan 2 repaid, controller already removed). All owner-signed meta-txs, relayed by B's
+  # sole broadcaster (the setup broadcaster). Idempotent: re-run the same phase to resume an interrupted run.
+  if [ "$PHASE" = exitb ]; then
+    xview "report()"
+    xstep b14-unlock-approve "unlock()" # whitelist pUSD for approve + owner sign / broadcaster relay on approve
+    xstep b15-approve-zero "approveZero()" # the one approve(facility, 0)
+    xstep b16-relock-approve "relock()" # approve locked again: no grant, no whitelist entry
+    xstep b17-remove-creditor "removeCreditor()" # PINKY_CREDITOR removed with all its grants
+    xview "verify()"
+    xview "report()"
+  else
+    # optional: the owner cancels B's spare recovery activations (ids default 3,4; CANCEL_IDS=3,4 to change)
+    xview "report()"
+    xstep b18-cancel-unlock "cancelUnlock()"
+    xstep b19-cancel-recovery "cancelRecovery()"
+    xstep b20-cancel-relock "cancelRelock()"
+    xview "report()"
+  fi
 else
-  echo "PHASE must be today, tomorrow, release, loan3, approve, cancel, topup, vendorcheck or sandbox" >&2
+  echo "PHASE must be today, tomorrow, release, loan3, approve, cancel, topup, vendorcheck, sandbox, exitb or exitb-cancel" >&2
   exit 1
 fi
 say "== $PHASE done"
