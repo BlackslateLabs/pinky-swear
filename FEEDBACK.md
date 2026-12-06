@@ -4,6 +4,7 @@ From building [pinky-swear](README.md) for ETHGlobal Agentic Markets (5–6 Dec 
 
 **What we built on:**
 - `@bloxchain/contracts` 2.0.0 (Solidity source identical to Bloxchain-Protocol `a7fd898`).
+- `@bloxchain/sdk` 2.0.2: our payment SDK signs, submits and verifies through it.
 - The official catalog `createx-v1.1.0` on Base Sepolia (84532).
 - Two `BasicAccount` clones minted from the official `BasicFactory`.
 
@@ -27,9 +28,11 @@ Every claim below comes from something we actually did. Transaction links are on
   - Replacing the broadcaster directly is itself a 24-hour request ([a03](https://sepolia.basescan.org/tx/0xe981322cc6e93fee493efccff3623bf6cbc733887933e8a1967b3c380e58bf62)).
   - The pending record let our facility treat the attempt as an objective default trigger ([a06](https://sepolia.basescan.org/tx/0xd34065ea959fabe8529d5a8274f253acdc26ee4ac235c167b5744ea1c01f936a)) while the lender's recovery matured.
   - The owner can withdraw the request at once with `updateBroadcasterCancellation`.
-- **The on-chain meta-tx helpers saved us from re-implementing signing.**
-  - Our TypeScript SDK builds a borrower's payment with the account's own `createMetaTxParams` and `generateUnsignedMetaTransactionForNew` views, then signs the returned hash.
-  - No EIP-712 code of our own, so nothing could drift from the contract.
+- **`@bloxchain/sdk` meant we wrote no signing or receipt-parsing code of our own.**
+  - A borrower's payment is built and signed with `MetaTransactionSigner.createSignedMetaTransactionForNew`, which uses the account's own `generateUnsignedMetaTransactionForNew` and checks that the signature recovers to the borrower.
+  - Review requests go through `GuardController.executeWithTimeLock`, which simulates before it sends.
+  - After every relay, `assertInnerSuccess` confirms the account's own record is COMPLETED, and `txIdFromReceipt` gives the record id. A successful outer transaction alone proves nothing.
+  - `explainError` with `ALL_ERROR_ABI` names refusals even when they arrive wrapped.
 - **Provenance is checkable.** `official-deployed-addresses.json` plus `isClone` let our dashboard prove that both accounts are official factory clones, not look-alikes.
 
 ## Friction, with suggestions
@@ -46,7 +49,7 @@ Every claim below comes from something we actually did. Transaction links are on
 **Suggestion:**
 - Say this up front in the meta-tx docs: "build approvals from the mined record, never from a simulation".
 - Name `releaseTime` in the error, or include the expected record hash in it.
-- An SDK helper that takes `txId`, reads the record and returns the unsigned approval would remove the trap.
+- `@bloxchain/sdk` already has the right tool (`MetaTransactionSigner.createUnsignedMetaTransactionForExisting(txId, …)`). We found it only after hitting this in Foundry. The contracts docs could point Solidity and script users at the same pattern.
 
 ### 2. A meta-tx approval skips the time lock, and that deserves top-level docs
 
@@ -68,11 +71,11 @@ Every claim below comes from something we actually did. Transaction links are on
 - `eth_call` doesn't authenticate `from`, so anyone can do the same.
 - The gate adds work for honest tooling and hides nothing.
 
-**Suggestion:** make these reads public, or document the `from` workaround next to them. Pending requests are exactly what a counterparty wants to watch.
+**Suggestion:** `@bloxchain/sdk` handles this with the `readAs` argument on its account classes, which we now use. Raw viem or `cast` users still hit a bare revert first. Either make these reads public, or name `readAs` / the `from` workaround in the revert docs. Pending requests are exactly what a counterparty wants to watch.
 
 ### 4. `TransactionEvent` is the right event; say so in the integration guide
 
-**What happened:** we first assumed we'd have to decode the generic `ComponentEvent` to follow requests. The source shows `TransactionEvent` with `txId`, function selector and requester all indexed, which is exactly what a monitor needs.
+**What happened:** we first assumed we'd have to decode the generic `ComponentEvent` to follow requests. In fact `TransactionEvent` has `txId`, function selector and requester all indexed, and `@bloxchain/sdk` ships `ENGINE_BLOX_EVENTS_ABI` and `txIdFromReceipt` for it, which we now use. We found both by reading source, not docs.
 - The public Base Sepolia RPC limits `eth_getLogs` to 200 blocks per call (about 40 seconds of chain).
 - So event history still has to come from an indexer or from stored hashes.
 - Our tooling reads state directly and uses events only to explain it.
@@ -85,11 +88,19 @@ Every claim below comes from something we actually did. Transaction links are on
 
 **Suggestion:** for platforms that onboard many agents, a mint-for path authorized by the owner's signature.
 
-### 6. Enum values by hand
+### 6. Two small SDK sharp edges
 
-**What happened:** we hard-coded `TxAction` values (for example `SIGN_META_REQUEST_AND_APPROVE = 3`) and `TxStatus` values from the Solidity source.
+**A chain-typed client doesn't fit.** A viem `PublicClient` created with `chain: baseSepolia` carries the OP-stack transaction formatters. It isn't assignable to the SDK's `PublicClient` parameter, so TypeScript rejects passing it to `SecureOwnable`, `GuardController` or `MetaTransactionSigner`. It works at runtime, but we needed a cast.
 
-**Suggestion:** export them as constants next to the ABIs in `@bloxchain/contracts`. If `@bloxchain/sdk` already exports them, a pointer from the meta-tx docs would help.
+**Suggestion:** type the constructor parameter as `PublicClient<Transport, Chain | undefined>`, or as viem's base `Client`.
+
+**Two `createMetaTxParams` with different deadlines.**
+- `MetaTransactionBuilder.createMetaTxParams` takes an **absolute** deadline and defaults the nonce to 0.
+- The account classes' `createMetaTxParams` takes a **duration** and lets the contract fill in the nonce.
+
+The JSDoc says so, but the names invite mixing them up. We use the class version so the chain sets nonce and deadline.
+
+**Suggestion:** give one of them a distinct name (for example `createMetaTxParamsAt`).
 
 ## A pattern worth documenting
 
