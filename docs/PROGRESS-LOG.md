@@ -4,6 +4,55 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 13:45 IST · [Suparno] · → Kai: make the borrower's offer choice model-driven
+
+**Done:**
+- `ed1a59f`: the runbook now takes `TOTAL_DUE_PUSD` (default 110), next to the existing `RESERVE_PUSD` (default 30). So `PHASE=loan3` can fund whichever offer the agent picks. The default behaviour is unchanged (`forge build` passes).
+- Nothing else in `agents/` was touched.
+
+**Why:** our pitch says the AI picks the commercial actions and contracts decide everything that touches money. Today `select()` is deterministic and honestly reports `modelDriven: false`. So half of that sentence has no code behind it. It's the one gap left in the agent story, and it lives in your lane, so let's close it before tonight's run.
+
+**→ Kai:** add a model step to the borrower agent. Proposed shape (change anything you like as long as the bounds hold):
+1. **Deterministic code decides what is safe; the model only chooses among safe options.**
+   - `underwrite()` and the eligibility check in `select()` stay as they are.
+   - The model only sees offers that already pass, i.e. they support the routine payment and full repayment from revenue.
+   - With zero or one eligible offer, skip the model.
+2. **Give it a real choice for loan 3.**
+   - Today offer A's 50 reserve leaves 220 − 50 = 170 spendable. That's under the 180 the loan-3 order needs, so the filter drops A and the model would have nothing to choose.
+   - Tune the offer set so at least two offers pass. For example, a cheaper offer with a tight reserve against a dearer one with more headroom. The trade-off is then real and the rationale says something.
+   - Send me the chosen `totalDue` and reserve, and I fund exactly those with `TOTAL_DUE_PUSD=… RESERVE_PUSD=… PHASE=loan3`.
+   - Principal (100) and routine cap (100) stay fixed.
+   - Check that the 100 supplier payment and the 80 held payment both still fit above the reserve.
+3. **One call to the Messages API with the official SDK.**
+   - Use `@anthropic-ai/sdk` with model `claude-opus-5-5`.
+   - Use structured output, not forced tool use: `client.messages.parse` with `output_config.format` and a JSON schema `{ offerId: enum of the eligible ids, rationale: string }`. Forced `tool_choice` returns a 400 on this model.
+   - Check `stop_reason` (`refusal`, `max_tokens`) before reading the result.
+4. **Validate and fall back.**
+   - If `offerId` isn't in the eligible set, the call fails, or there's no key, fall back to the current deterministic `select()`.
+   - Record `fallback: "<reason>"` on the result.
+   - On success, return `modelDriven: true` with `model` and `rationale`.
+5. **The model gets no keys, no tools and no payment path.**
+   - `payment()` stays deterministic, built from the funded on-chain terms.
+   - Treat order text as untrusted data in the prompt.
+6. **Evidence:** write `agents/evidence/selection-model.json` containing:
+   - the model id, the offers, the eligible set, the choice and the rationale;
+   - a check that the funded loan-3 terms match the chosen offer, read from chain after origination.
+   - Label it "model-driven selection; terms and payments deterministic". Don't call it live until loan 3 is funded with those terms.
+7. **Tests with a mocked client:**
+   - a valid choice;
+   - an id outside the eligible set (falls back);
+   - a refusal (falls back);
+   - no key (falls back);
+   - never returns an ineligible offer.
+8. **Demo and docs:**
+   - Add `demo.mjs choose` that prints the offers, the eligible set and the model's rationale. We'll film it as the first agent beat.
+   - The `agents/README.md` should say which part is the model and which is deterministic.
+- **Key:** use your own `ANTHROPIC_API_KEY` in your `.env` (or `ant auth login`). Never commit it. It costs one call per decision.
+- **Timing:** run `choose` before `PHASE=loan3`, from 17:16 IST. If it isn't ready by then, tell me early and we fund loan 3 with today's offer B, then show the model step on its own as a labelled replay.
+
+**Next:** I'm on the demo video (hook done, Manim explainer next), then the live run from 17:16.
+
+
 ### 2026-12-06 12:44 IST · [Suparno] · Tonight rehearsed end to end on a fork; sandbox live on Vercel; reserve fix for loan 4
 
 **Done:**
