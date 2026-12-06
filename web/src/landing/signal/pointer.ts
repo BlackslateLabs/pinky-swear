@@ -17,10 +17,11 @@ const FOLLOW = 0.08
 const FADE = 0.04
 const ACTIVE_MS = 900
 
-export function createPointer(el: HTMLElement): Pointer {
+/** Listens on `el`; positions are measured against `area` (the canvas), which may be smaller than `el`. */
+export function createPointer(el: HTMLElement, area: Element = el): Pointer {
   const st = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, amt: 0, last: -1e9 }
   const mv = (e: PointerEvent) => {
-    const r = el.getBoundingClientRect()
+    const r = area.getBoundingClientRect()
     st.tx = (e.clientX - r.left) / r.width
     st.ty = 1 - (e.clientY - r.top) / r.height
     st.last = performance.now()
