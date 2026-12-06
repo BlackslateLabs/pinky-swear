@@ -43,6 +43,60 @@ flowchart LR
 
 Contracts: [`contracts/`](contracts/). Read surface and off-chain types: [`docs/INTERFACES.md`](docs/INTERFACES.md).
 
+## Who can do what
+
+Read from the chain, not from our docs: account A at block 68,081,071, as the lender (the account's role getters only answer a role holder). Each ✘ links to the refused transaction on Base Sepolia where we have one; a ✘ without a link is a grant that simply does not exist on the account.
+
+**Agent (borrower signer)**
+- ✔ Sign a routine payment to an approved supplier, for the Controller to relay.
+- ✔ File a held payment (a new vendor) for the lender to approve or cancel.
+- ✘ Pay a recipient the loan never approved: [refused](https://sepolia.basescan.org/tx/0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd)
+- ✘ Pay over the routine cap: [refused](https://sepolia.basescan.org/tx/0xc4003e2fb3892cea541fe50cd2cd287359e8c00dd3cb8888b3f28cc4e2e3bab2)
+- ✘ Pay anything that breaks the cash reserve: [refused](https://sepolia.basescan.org/tx/0x586eb8cd2d9debaf4b50a959244463f3b00be80b297e9962f5212323c5382f61)
+- ✘ Repay more than is owed: [refused](https://sepolia.basescan.org/tx/0x59993a87957e276eb90c7f204533db56e32c3c1835d64b393e4cd533170bb04b)
+- ✘ Spend after the loan has defaulted: [refused](https://sepolia.basescan.org/tx/0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e)
+- ✘ Approve its own held payment, send ETH, or approve a token allowance: no such grant exists.
+
+**Lender**
+- ✔ Approve, or cancel, a payment the agent has requested.
+- ✔ Queue and approve the recovery switch, `activate(loanId)` on the RecoverySwitch and nothing else.
+- ✔ Collect on default, up to what is owed (`min(debt, balance, allowance)`, enforced in `CreditFacility`).
+- ✘ Start a payment itself: no such grant exists.
+- ✘ Collect while the loan is active: [refused](https://sepolia.basescan.org/tx/0x4474c2874cb9a916378020f37ac7731b4335bf0ca34ada32aa54bc538e21500e)
+- ✘ Collect before recovery has matured: [refused](https://sepolia.basescan.org/tx/0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66)
+- ✘ Collect more than is owed: capped in the contract and covered by the fork tests; no live transaction yet.
+- ✘ Cancel the recovery request: nobody holds that grant.
+
+**Owner**
+- ✔ Ask to swap out the Controller: a visible 24-hour [request](https://sepolia.basescan.org/tx/0xe981322cc6e93fee493efccff3623bf6cbc733887933e8a1967b3c380e58bf62), which defaults the loan.
+- ✔ Take the rules off once the loan is repaid ([request](https://sepolia.basescan.org/tx/0x19464ec614f931a019dc63a74c4fd99d7627b2f3a2fbdd66af95b38e09adf67c), [approval](https://sepolia.basescan.org/tx/0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf)).
+- ✘ Swap the Controller out fast, or change roles and guards, while a loan is active: the Controller [refuses to relay it](https://sepolia.basescan.org/tx/0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35).
+- ✘ Move the account's funds: the owner holds no transfer grant.
+
+**Controller** (the account's sole broadcaster)
+- ✔ Relay a signed payment, and the lender's signed approvals, once its checks pass.
+- ✘ Relay an unapproved recipient, an over-cap payment, or one that breaks the reserve: refused ([recipient](https://sepolia.basescan.org/tx/0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd), [cap](https://sepolia.basescan.org/tx/0xc4003e2fb3892cea541fe50cd2cd287359e8c00dd3cb8888b3f28cc4e2e3bab2), [reserve](https://sepolia.basescan.org/tx/0x586eb8cd2d9debaf4b50a959244463f3b00be80b297e9962f5212323c5382f61)).
+- ✘ Relay owner governance during a loan: [refused](https://sepolia.basescan.org/tx/0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35).
+
+**Anyone else**
+- ✔ Hand the Controller a payment the agent signed (they cannot change it), and read the public state.
+- ✔ The shared recovery wallet can start a 24-hour ownership transfer; it holds no payment grant.
+- ✘ Push a signed payment straight at the account, skipping the Controller: [refused, not a broadcaster](https://sepolia.basescan.org/tx/0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313)
+
+The same read, reduced to the permissions that matter (generated from [`roles-A.json`](deployments/evidence/roles-A.json) by `node sdk/roles.ts A --md`):
+
+| Role | Wallet | `transfer` on pUSD | `activate` on RecoverySwitch | Other entry points |
+|---|---|---|---|---|
+| OWNER_ROLE | owner | none | none | 24 built-in governance functions |
+| BROADCASTER_ROLE | Controller | relay request+approve, relay approve | none | 17 built-in governance functions |
+| RECOVERY_ROLE | recovery | none | none | `transferOwnershipRequest`, `transferOwnershipDelayedApproval`, `transferOwnershipCancellation`, `executeTransferOwnership` |
+| PINKY_CREDITOR | lender | cancel, sign approve | request, approve | `executeWithTimeLock`, `approveTimeLockExecution`, `approveTimeLockExecutionWithMetaTx`, `cancelTimeLockExecution` |
+| PINKY_OPERATOR | borrower signer (agent) | request, sign request+approve | none | `requestAndApproveExecution`, `executeWithTimeLock` |
+
+On the account, `transfer` is allowlisted to the pUSD token only and `activate` to the RecoverySwitch only. Nobody holds a native-transfer or token-approve grant, and the account has approved the facility for pUSD. The 23 checks against `Controller.checkOriginationReady` and the Gate 2 grants pass on both accounts (`checks` in the JSON). To reproduce: `cd sdk && npm ci && node roles.ts A` (or `B`). It only reads the chain, and it writes the block number, hash and timestamp it used.
+
+Account B was released after loan 2 was repaid, so its broadcaster is the retired setup relayer rather than the Controller ([`roles-B.json`](deployments/evidence/roles-B.json), block 68,081,116). The grants are otherwise the same.
+
 ## Live on Base Sepolia
 
 | | Address |
