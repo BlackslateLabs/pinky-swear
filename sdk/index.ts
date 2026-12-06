@@ -11,6 +11,11 @@
  * No generic "call any contract": the only writes are relayPayment, executeWithTimeLock (a token
  * transfer request on the borrower's own account) and registerSensitive.
  * Keys come from the environment (or createPinky options), never from the agent.
+ *
+ * Bloxchain side is @bloxchain/sdk 2.0.2: SecureOwnable / GuardController for the account,
+ * MetaTransactionSigner + MetaTransactionBuilder for the borrower's signed payment,
+ * txIdFromReceipt / assertInnerSuccess to read what the account actually did, explainError and
+ * ALL_ERROR_ABI to name refusals.
  */
 import { readFileSync } from "node:fs";
 import {
@@ -31,8 +36,22 @@ import {
   type Address,
   type Hex,
 } from "viem";
-import { privateKeyToAccount, sign } from "viem/accounts";
+import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
+import {
+  ALL_ERROR_ABI,
+  GuardController,
+  MetaTransactionBuilder,
+  MetaTransactionSigner,
+  SecureOwnable,
+  TxAction,
+  TxStatus,
+  assertInnerSuccess,
+  explainError,
+  txIdFromReceipt,
+  txStatusName,
+  type PublicClient as BloxPublicClient,
+} from "@bloxchain/sdk";
 import accountAbiJson from "@bloxchain/contracts/abi/BasicAccount.abi.json" with { type: "json" };
 import controllerAbiJson from "../deployments/abi/Controller.json" with { type: "json" };
 import facilityAbiJson from "../deployments/abi/CreditFacility.json" with { type: "json" };
@@ -106,14 +125,13 @@ export const REFUSAL_ABI: Abi = [
   ...controllerAbi,
   ...errorsOnly(facilityAbi),
   ...errorsOnly(accountAbi),
+  ...errorsOnly(ALL_ERROR_ABI as Abi),
   ...errorsOnly(tokenAbi),
 ];
 
 const TRANSFER_SELECTOR = "0xa9059cbb" as const; // transfer(address,uint256)
 const ERC20_TRANSFER_OP = keccak256(toHex("ERC20_TRANSFER"));
-const SIGN_META_REQUEST_AND_APPROVE = 3; // EngineBlox.TxAction
 const META_DEADLINE_SEC = 3600n;
-const TX_STATUS_PENDING = 1;
 const REQUEST_AND_APPROVE_SELECTOR = toFunctionSelector(
   accountAbi.find((x) => x.type === "function" && x.name === "requestAndApproveExecution") as AbiFunction,
 );
@@ -146,10 +164,14 @@ export function refusalReason(err: unknown): string {
         return `${rev.data.errorName}(${args.join(", ")})`;
       }
       if (rev.reason) return rev.reason;
-      if (rev.signature) return `unknown error ${rev.signature}`;
     }
-    return err.shortMessage;
   }
+  // Errors that reach us wrapped (e.g. from @bloxchain/sdk's pre-flight simulation): let the SDK dig out the revert.
+  const ex = explainError(err, { abi: REFUSAL_ABI });
+  if (ex.kind === "revert" && ex.errorName) {
+    return `${ex.errorName}(${Object.values(ex.args).map((a) => (typeof a === "bigint" ? a.toString() : String(a))).join(", ")})`;
+  }
+  if (err instanceof BaseError) return err.shortMessage;
   return err instanceof Error ? err.message : String(err);
 }
 
@@ -168,6 +190,8 @@ export function createPinky(opts: PinkyOptions = {}) {
   const rpcUrl = opts.rpcUrl ?? process.env.BASE_SEPOLIA_RPC_URL ?? "https://sepolia.base.org";
   const chain = { ...baseSepolia, id: d.chainId };
   const pub = createPublicClient({ chain, transport: http(rpcUrl) });
+  // Same client for @bloxchain/sdk; its PublicClient type doesn't carry Base's OP-stack tx formatters.
+  const bloxPub = pub as unknown as BloxPublicClient;
   const controller = getAddress(d.contracts.Controller);
   const facility = getAddress(d.contracts.CreditFacility);
   const token = getAddress(d.contracts.TestToken);
@@ -219,20 +243,24 @@ export function createPinky(opts: PinkyOptions = {}) {
     })) as boolean;
   }
 
+  /** Account handle from @bloxchain/sdk. Role-gated reads go out as the lender (`readAs`). */
+  const secure = (account: Address) => new SecureOwnable(bloxPub, undefined, account, chain, lender);
+
   /** Borrower-signed request-and-approve meta-tx for `token.transfer(recipient, amount)` from `account`. */
   async function signTransfer(account: Address, recipient: Address, amount: bigint, key: Hex) {
     const borrower = privateKeyToAccount(key);
-    const params = await pub.readContract({
-      address: account, abi: accountAbi, functionName: "createMetaTxParams", account: borrower.address,
-      args: [account, REQUEST_AND_APPROVE_SELECTOR, SIGN_META_REQUEST_AND_APPROVE, META_DEADLINE_SEC, 0n, borrower.address],
-    });
-    const meta = (await pub.readContract({
-      address: account, abi: accountAbi, functionName: "generateUnsignedMetaTransactionForNew", account: borrower.address,
-      args: [borrower.address, token, 0n, 0n, ERC20_TRANSFER_OP, TRANSFER_SELECTOR,
-        encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [recipient, amount]), params],
-    })) as { message: Hex; signature: Hex } & Record<string, unknown>;
-    const signature = await sign({ hash: meta.message, privateKey: key, to: "hex" });
-    return { ...meta, signature };
+    // The account fills chain id, nonce and an absolute deadline (now + duration) itself.
+    const metaParams = await secure(account).createMetaTxParams(
+      account, REQUEST_AND_APPROVE_SELECTOR, TxAction.SIGN_META_REQUEST_AND_APPROVE, META_DEADLINE_SEC, 0n, borrower.address,
+    );
+    const txParams = MetaTransactionBuilder.createTxParams(
+      borrower.address, token, 0n, 0n, ERC20_TRANSFER_OP, TRANSFER_SELECTOR,
+      encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [recipient, amount]),
+    );
+    // Builds the record with the account's own generateUnsignedMetaTransactionForNew, signs its EIP-712
+    // digest and checks the signature recovers to the borrower before returning.
+    const signer = new MetaTransactionSigner(bloxPub, wallet(borrower), account, chain);
+    return signer.createSignedMetaTransactionForNew(txParams, metaParams, borrower.address, key);
   }
   /** Fast path (routine payment or repayment): relay through the Controller. */
   async function relay(loanId: bigint, recipient: Address, amount: bigint): Promise<PaymentResult> {
@@ -250,11 +278,16 @@ export function createPinky(opts: PinkyOptions = {}) {
     const txHash = await wallet(relayer).writeContract(request);
     const rc = await pub.waitForTransactionReceipt({ hash: txHash });
     if (rc.status !== "success") return { status: "REFUSED", reason: "reverted on chain", txHash };
+    // The account's own record of the transfer must be COMPLETED, not just the outer call successful.
+    assertInnerSuccess(rc, { address: loan.account, abi: REFUSAL_ABI });
+    const bloxTxId = txIdFromReceipt(rc, { address: loan.account });
     const [ev] = parseEventLogs({ abi: controllerAbi, logs: rc.logs, eventName: "PaymentRelayed" }) as unknown as {
       args: { bloxTxId: bigint };
     }[];
-    if (!ev) throw new Error(`relayed ${txHash} but no PaymentRelayed event`);
-    return { status: "COMPLETED", txHash, bloxTxId: Number(ev.args.bloxTxId) };
+    if (!ev || bloxTxId === undefined || ev.args.bloxTxId !== bloxTxId) {
+      throw new Error(`relayed ${txHash} but the account record and PaymentRelayed disagree`);
+    }
+    return { status: "COMPLETED", txHash, bloxTxId: Number(bloxTxId) };
   }
 
   /** Review path: a real time-locked transfer request on the account; only the lender can approve or cancel it. */
@@ -264,44 +297,33 @@ export function createPinky(opts: PinkyOptions = {}) {
     const loan = await readLoan(Number(loanId));
     if (loan.state !== "ACTIVE") return { status: "REFUSED", reason: `WrongLoanState(${loanId})` };
     const params = encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [recipient, amount]);
-    let request, expectedId: bigint;
+    // @bloxchain/sdk simulates first (strict) and only sends if the account would accept the request.
+    const guard = new GuardController(bloxPub, wallet(borrower), loan.account, chain, lender);
+    let res;
     try {
-      const sim = await pub.simulateContract({
-        address: loan.account, abi: [...accountAbi, ...errorsOnly(REFUSAL_ABI)], functionName: "executeWithTimeLock",
-        args: [token, 0n, TRANSFER_SELECTOR, params, 0n, ERC20_TRANSFER_OP], account: borrower,
-      });
-      request = sim.request;
-      expectedId = sim.result as bigint;
+      res = await guard.executeWithTimeLock(token, 0n, TRANSFER_SELECTOR, params, 0n, ERC20_TRANSFER_OP, { from: borrower.address });
     } catch (err) {
       return { status: "REFUSED", reason: refusalReason(err) };
     }
-    const txHash = await wallet(borrower).writeContract(request);
-    const rc = await pub.waitForTransactionReceipt({ hash: txHash });
+    const rc = await res.wait();
+    const txHash = res.hash;
     if (rc.status !== "success") return { status: "REFUSED", reason: "reverted on chain", txHash };
-    const id = await findPendingTransfer(loan.account, expectedId, recipient, amount, rc.blockNumber);
+    const id = txIdFromReceipt(rc, { address: loan.account });
+    if (id === undefined) throw new Error(`request ${txHash} mined but created no account record`);
+    // Check the record really is our pending transfer before telling anyone it is under review.
+    const rec = (await secure(loan.account).getTransaction(id)) as unknown as {
+      status: number; params: { target: Address; executionParams: Hex };
+    };
+    if (Number(rec.status) !== TxStatus.PENDING || getAddress(rec.params.target) !== token ||
+        rec.params.executionParams.toLowerCase() !== params.toLowerCase()) {
+      throw new Error(`record ${id} is ${txStatusName(rec.status)}, not our pending transfer`);
+    }
     // Publish it for monitors/UI; the Controller re-reads and validates the stored record.
     const { request: reg } = await pub.simulateContract({
       address: controller, abi: REFUSAL_ABI, functionName: "registerSensitive", args: [loanId, id], account: relayer,
     });
     await pub.waitForTransactionReceipt({ hash: await wallet(relayer).writeContract(reg) });
     return { status: "PENDING_REVIEW", txHash, bloxTxId: Number(id) };
-  }
-
-  /** The record our request created: the simulated id if it matches, else the matching pending one. */
-  async function findPendingTransfer(account: Address, expected: bigint, recipient: Address, amount: bigint, block: bigint) {
-    const want = encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [recipient, amount]).toLowerCase();
-    const read = (id: bigint) =>
-      pub.readContract({
-        address: account, abi: accountAbi, functionName: "getTransaction", args: [id], account: lender, blockNumber: block,
-      }) as Promise<{ status: number; params: { target: Address; executionParams: Hex } }>;
-    const ok = (r: Awaited<ReturnType<typeof read>>) =>
-      r.status === TX_STATUS_PENDING && getAddress(r.params.target) === token && r.params.executionParams.toLowerCase() === want;
-    if (ok(await read(expected))) return expected;
-    const pending = (await pub.readContract({
-      address: account, abi: accountAbi, functionName: "getPendingTransactions", account: lender, blockNumber: block,
-    })) as bigint[];
-    for (const id of [...pending].reverse()) if (ok(await read(id))) return id;
-    throw new Error("request mined but no matching PENDING record found");
   }
 
   /** Pay per the intent. Never throws for a refusal: it returns REFUSED with the decoded reason. */
