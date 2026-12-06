@@ -75,6 +75,7 @@ Until step 2 lands, origination is refused (`ConflictingPending`), which is the 
 | `approve SID=<id>` | `a16-approve-held-payment` | Lender signs an approval of the stored held payment (a review request); the deployer relays it through the controller. It completes and the reserve is re-checked. |
 | `cancel SID=<id>` | `a17-cancel-held-payment` | Lender cancels the held payment on the account; the controller publishes it. |
 | `topup` | `a18-fixture-customer-pays` | **Fixture**: the deployer mints 200 pUSD to A, standing in for a customer. Not revenue. |
+| `vendorcheck` | `a20-approved-vendor-still-not-routine` | Run after `approve`: the agent signs a routine 10 pUSD payment to the vendor whose held payment was just approved. The controller still refuses it with `RecipientNotAllowed`, so approving one payment does not make the vendor a routine recipient. Sent as a refused transaction (recorded as `--expect reverted`). `LOANID` defaults to 3; `VENDOR=0x…` overrides the vendor (default `NEW_VENDOR_ADDRESS`). |
 | `sandbox` | `a19-originate-sandbox-loan4` | Loan 4 on A, bound to A's spare recovery request 5, due 30 days after the chain's clock. Stays open as a long-lived sandbox loan. |
 
 `sandbox` needs loan 3 REPAID (one active loan per account) and no pending request on A except recovery activations, so every held payment must be approved or cancelled first. It dry-runs `checkOriginationReady` and names the blocker before sending anything.
