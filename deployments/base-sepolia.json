@@ -188,7 +188,10 @@
     "gate3.a15-originate-loan3.originate": "0xe942020ac929bbeadfd8abeb503817b6d2f7b029c90713b0ac9380818702fa07",
     "gate3.a16-approve-held-payment.approveSensitive": "0x8de5db62509eec8b919b88e82774e87d3f8b5959c09d39c7c0326a0378fb6d64",
     "gate3.a20-approved-vendor-still-not-routine": "0x1a0c4cf4896ffef18df74fa6489ab9d6f019dc2f6a7a8fe1cfd6ba77eecc3c43",
-    "gate3.a18-fixture-customer-pays.mint": "0xd756df8077488937c993d1ccec47cc5adb885e96b658a0b38a42607d1000884f"
+    "gate3.a18-fixture-customer-pays.mint": "0xd756df8077488937c993d1ccec47cc5adb885e96b658a0b38a42607d1000884f",
+    "agent.l3-supplier.relayPayment": "0xc0eaa5a257f28bbe2f3d1c1a9006acbd12ae3c5f3adedc7ff03150f5a3f8100f",
+    "agent.l3-held-vendor.executeWithTimeLock": "0xcb0e5f5caf8072bed7d53fe37960586ca84a1639f70e71db7d920e6d7a562949",
+    "agent.l3-repay.relayPayment": "0xa7ae481dd7a080408dd4ff5ba5710dbeddc25514fa04e6f633915e38411822d0"
   },
   "testToken": {
     "name": "Pinky Test USD",
@@ -238,7 +241,10 @@
     "gate3.a15-originate-loan3.originate": "success",
     "gate3.a16-approve-held-payment.approveSensitive": "success",
     "gate3.a20-approved-vendor-still-not-routine": "reverted (refused, expected)",
-    "gate3.a18-fixture-customer-pays.mint": "success"
+    "gate3.a18-fixture-customer-pays.mint": "success",
+    "agent.l3-supplier.relayPayment": "success",
+    "agent.l3-held-vendor.executeWithTimeLock": "success",
+    "agent.l3-repay.relayPayment": "success"
   },
   "fixtures": {
     "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
