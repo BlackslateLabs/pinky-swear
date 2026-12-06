@@ -136,14 +136,290 @@ header.top nav a:focus-visible {
 }
 
 /* ------------------------------------------------------------ live page */
-/* the live page scrolls under its header, so the header scrolls away with it */
-.live header.top {
-  position: absolute;
-}
+/* the live site: a sticky bar (mark, page tabs, block, home) over one page at a time */
 .live main {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 96px max(5vw, 16px) 48px;
+  padding: 40px max(5vw, 16px) 48px;
+}
+header.bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px max(5vw, 16px);
+  background: rgba(14, 10, 16, 0.82);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+header.bar .mark {
+  flex: none;
+}
+.tabs {
+  position: relative;
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 6px;
+  margin-bottom: -6px;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tabs a {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--dim);
+  transition: color 0.2s, background-color 0.2s;
+}
+.tabs a:hover,
+.tabs a:focus-visible {
+  color: var(--ink);
+  background: rgba(255, 228, 238, 0.06);
+  outline: none;
+}
+.tabs a[aria-current='page'] {
+  color: var(--ink);
+}
+.tabs-bar {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--hot);
+  box-shadow: 0 0 10px var(--hot);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bar-status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 12px var(--mono);
+  color: var(--dim);
+}
+.bar-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.bar-status.ok i {
+  background: var(--hot);
+  box-shadow: 0 0 10px var(--hot);
+  animation: beat 2.4s infinite;
+}
+.bar-home {
+  flex: none;
+  font-size: 14px;
+  text-decoration: none;
+  padding: 7px 13px;
+  border: 1.5px solid var(--dim);
+  border-radius: 999px;
+  transition: border-color 0.2s;
+}
+.bar-home:hover,
+.bar-home:focus-visible {
+  border-color: var(--hot);
+  outline: none;
+}
+@media (max-width: 760px) {
+  header.bar {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .tabs {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .bar-status {
+    margin-left: auto;
+  }
+}
+
+/* one page at a time: the shown page rises in, its blocks one after another */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page.on > *,
+.page.on .cards > *,
+.page.on .sec > *,
+.page.on .tour > *,
+.page.on .table > *,
+.page.on .feed > *,
+.page.on .roles-grid > *,
+.page.on .sbx-presets > * {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.page.on > :nth-child(2),
+.page.on .cards > :nth-child(2),
+.page.on .sec > :nth-child(2),
+.page.on .tour > :nth-child(2),
+.page.on .table > :nth-child(2),
+.page.on .feed > :nth-child(2),
+.page.on .roles-grid > :nth-child(2),
+.page.on .sbx-presets > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+.page.on > :nth-child(3),
+.page.on .cards > :nth-child(3),
+.page.on .sec > :nth-child(3),
+.page.on .tour > :nth-child(3),
+.page.on .table > :nth-child(3),
+.page.on .feed > :nth-child(3),
+.page.on .roles-grid > :nth-child(3),
+.page.on .sbx-presets > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+.page.on .sec > :nth-child(4),
+.page.on .tour > :nth-child(4),
+.page.on .table > :nth-child(4),
+.page.on .feed > :nth-child(4),
+.page.on .roles-grid > :nth-child(4),
+.page.on .sbx-presets > :nth-child(4) {
+  animation-delay: 0.18s;
+}
+.page.on .sec > :nth-child(5),
+.page.on .tour > :nth-child(5),
+.page.on .table > :nth-child(5),
+.page.on .feed > :nth-child(5),
+.page.on .roles-grid > :nth-child(5),
+.page.on .sbx-presets > :nth-child(5) {
+  animation-delay: 0.24s;
+}
+.page.on .sec > :nth-child(n + 6),
+.page.on .tour > :nth-child(n + 6),
+.page.on .table > :nth-child(n + 6),
+.page.on .feed > :nth-child(n + 6),
+.page.on .roles-grid > :nth-child(n + 6),
+.page.on .sbx-presets > :nth-child(n + 6) {
+  animation-delay: 0.3s;
+}
+.page-head {
+  margin-bottom: 8px;
+}
+.page-head h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(40px, 7vw, 68px);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+}
+.page-head .lede {
+  margin: 14px 0 0;
+  max-width: 640px;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.55;
+}
+/* a single-section page: the page title is the heading, so the section's own h2 steps aside */
+.page.single > .sec:first-of-type > h2 {
+  display: none;
+}
+.page.single > .sec:first-of-type {
+  margin-top: 28px;
+}
+
+/* overview tiles: where to go next */
+.tour {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+.tour-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 44px 18px 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  text-decoration: none;
+  transition: border-color 0.25s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s;
+}
+.tour-tile b {
+  font-weight: 700;
+  font-size: 17px;
+}
+.tour-tile span {
+  font-size: 14px;
+  color: var(--dim);
+}
+.tour-tile i {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  font-style: normal;
+  color: var(--hot);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tour-tile:hover,
+.tour-tile:focus-visible {
+  border-color: var(--hot);
+  background: rgba(255, 61, 139, 0.05);
+  transform: translateY(-2px);
+  outline: none;
+}
+.tour-tile:hover i,
+.tour-tile:focus-visible i {
+  transform: translateX(4px);
+}
+
+/* the "next page" link at the bottom of every page */
+.next {
+  margin-top: 56px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+  animation: rise 0.55s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.next b {
+  font-weight: 800;
+  font-size: clamp(22px, 4vw, 30px);
+  letter-spacing: -0.02em;
+  transition: color 0.2s;
+}
+.next i {
+  font-style: normal;
+  font-size: 24px;
+  color: var(--hot);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.next:hover b,
+.next:focus-visible b {
+  color: var(--hot);
+}
+.next:hover i,
+.next:focus-visible i {
+  transform: translateX(6px);
+}
+.next:focus-visible {
+  outline: none;
+}
+
+.card {
+  transition: border-color 0.3s;
+}
+.card:not(.ghost):hover {
+  border-color: #4a2f3c;
 }
 .hero h1 {
   margin: 0;
@@ -443,11 +719,24 @@ header.top nav a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .status.ok i {
+  .status.ok i,
+  .bar-status.ok i {
     animation: none;
   }
-  .lock i {
+  .lock i,
+  .tabs-bar {
     transition: none;
+  }
+  .page.on *,
+  .next,
+  .feed-item.is-live {
+    animation: none !important;
+  }
+  .tour-tile,
+  .tour-tile i,
+  .next i {
+    transition: none;
+    transform: none !important;
   }
 }
 
@@ -484,6 +773,25 @@ header.top nav a:focus-visible {
   font-weight: 700;
   font-size: 15px;
 }
+/* activity that arrived while the page was open flashes pink once */
+@keyframes arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    background-color: rgba(255, 61, 139, 0.22);
+  }
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.page.on .feed > .feed-item.is-live {
+  animation: arrive 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  border-radius: 10px;
+}
 .feed-item.is-refused .feed-title {
   color: var(--dim);
 }
@@ -510,4 +818,99 @@ header.top nav a:focus-visible {
 .card > .pill {
   white-space: normal;
   border-radius: 12px;
+}
+
+/* ------------------------------------------------------------ the agent's choice (#live/agent) */
+.dc-order,
+.dc-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  font: 500 13px/1.6 var(--mono);
+}
+.dc-order b {
+  color: var(--ink);
+}
+.dc-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.dc-offer {
+  position: relative;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.3s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dc-offer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dc-id {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.dc-offer dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  font: 500 14px var(--mono);
+}
+.dc-offer dt {
+  color: var(--dim);
+}
+.dc-offer dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+.dc-offer:not(.is-chosen) {
+  opacity: 0.6;
+}
+.dc-offer.is-chosen {
+  border-color: var(--hot);
+  box-shadow: 0 0 0 1px var(--hot), 0 10px 40px rgba(255, 61, 139, 0.12);
+}
+.page.on .dc-offer.is-chosen {
+  animation: rise 0.55s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both, glow 2.8s 0.8s ease-in-out infinite;
+}
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 0 1px var(--hot), 0 10px 56px rgba(255, 61, 139, 0.28);
+  }
+}
+.dc-small {
+  font-size: 13px;
+}
+.dc-why {
+  margin: 0;
+  padding: 18px 22px;
+  border-left: 3px solid var(--hot);
+  background: rgba(255, 61, 139, 0.05);
+  border-radius: 0 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dc-why figcaption {
+  font: 500 13px var(--mono);
+}
+.dc-why blockquote {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page.on .dc-offer.is-chosen {
+    animation: none;
+  }
 }
