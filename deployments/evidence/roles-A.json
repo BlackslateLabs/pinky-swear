@@ -1,0 +1,1553 @@
+{
+  "generatedBy": "node sdk/roles.ts A",
+  "note": "Read from the live chain with eth_call at one pinned block, as the lender (role-gated getters). No transactions were sent.",
+  "chainId": 84532,
+  "rpc": "https://sepolia.base.org",
+  "block": {
+    "number": 68081071,
+    "hash": "0x80b533feba6c7d86375e402ff538ad9d76618980645f12355be825bbf8bfa3ae",
+    "timestamp": 1796538083,
+    "timestampUTC": "2026-12-06T06:21:23.000Z"
+  },
+  "account": {
+    "name": "Account A",
+    "address": "0x6ed239A73eb39b294Fc3f1d4CE40E26945538F36",
+    "loanId": 1
+  },
+  "readAs": {
+    "address": "0xfd686C3fc77B0eCA1db70e929a9C4ed4ae949f33",
+    "label": "lender"
+  },
+  "governance": {
+    "owner": {
+      "address": "0x434423df93BD1b1c703c6535f74b4244309aF207",
+      "label": "owner"
+    },
+    "recovery": {
+      "address": "0xeF8d8f35944b984D2f94907CDE4c3986a8C23974",
+      "label": "recovery"
+    },
+    "broadcasters": [
+      {
+        "address": "0x5111a84662C6671E3DDA0B915B66085765AaFAFe",
+        "label": "Controller"
+      }
+    ],
+    "timeLockSec": 86400
+  },
+  "roles": [
+    {
+      "hash": "0xb19546dff01e856fb3f010c267a7b1c60363cf8a4664e21cc89c26224620214e",
+      "name": "OWNER_ROLE",
+      "isProtected": true,
+      "maxWallets": "1",
+      "wallets": [
+        {
+          "address": "0x434423df93BD1b1c703c6535f74b4244309aF207",
+          "label": "owner"
+        }
+      ],
+      "permissions": [
+        {
+          "selector": "0xe85b3c5e",
+          "function": "executeWithTimeLock",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 1,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST"
+          ],
+          "handlerForSelectors": [
+            "0xe85b3c5e"
+          ]
+        },
+        {
+          "selector": "0x805f14ab",
+          "function": "approveTimeLockExecution",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 2,
+          "actions": [
+            "EXECUTE_TIME_DELAY_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x805f14ab"
+          ]
+        },
+        {
+          "selector": "0x97b292fa",
+          "function": "cancelTimeLockExecution",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 4,
+          "actions": [
+            "EXECUTE_TIME_DELAY_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x97b292fa"
+          ]
+        },
+        {
+          "selector": "0xde0df793",
+          "function": "requestAndApproveExecution",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xde0df793"
+          ]
+        },
+        {
+          "selector": "0x532abced",
+          "function": "approveTimeLockExecutionWithMetaTx",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 16,
+          "actions": [
+            "SIGN_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x532abced"
+          ]
+        },
+        {
+          "selector": "0x4420bbdc",
+          "function": "cancelTimeLockExecutionWithMetaTx",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 32,
+          "actions": [
+            "SIGN_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x4420bbdc"
+          ]
+        },
+        {
+          "selector": "0xc696bdee",
+          "function": "guardConfigBatchRequestAndApprove",
+          "operation": "CONTROLLER_CONFIG_BATCH",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x0be9292f"
+          ]
+        },
+        {
+          "selector": "0x0be9292f",
+          "function": "executeGuardConfigBatch",
+          "operation": "CONTROLLER_CONFIG_BATCH",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x0be9292f"
+          ]
+        },
+        {
+          "selector": "0xdfcd4035",
+          "function": "roleConfigBatchRequestAndApprove",
+          "operation": "ROLE_CONFIG_BATCH",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xb8fa7b40"
+          ]
+        },
+        {
+          "selector": "0xb8fa7b40",
+          "function": "executeRoleConfigBatch",
+          "operation": "ROLE_CONFIG_BATCH",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xb8fa7b40"
+          ]
+        },
+        {
+          "selector": "0xb7d254d6",
+          "function": "transferOwnershipDelayedApproval",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 2,
+          "actions": [
+            "EXECUTE_TIME_DELAY_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0x720ea2ba",
+          "function": "updateBroadcasterRequest",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 1,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0x383a01aa",
+          "function": "updateBroadcasterDelayedApproval",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 2,
+          "actions": [
+            "EXECUTE_TIME_DELAY_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0x62544d90",
+          "function": "updateBroadcasterCancellation",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 4,
+          "actions": [
+            "EXECUTE_TIME_DELAY_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0xfffb6f27",
+          "function": "transferOwnershipApprovalWithMetaTx",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 16,
+          "actions": [
+            "SIGN_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0xc6e4e631",
+          "function": "transferOwnershipCancellationWithMetaTx",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 32,
+          "actions": [
+            "SIGN_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0x2ae694e4",
+          "function": "updateBroadcasterApprovalWithMetaTx",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 16,
+          "actions": [
+            "SIGN_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0x12fb28ec",
+          "function": "updateBroadcasterCancellationWithMetaTx",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 32,
+          "actions": [
+            "SIGN_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0xd2a7e022",
+          "function": "updateRecoveryRequestAndApprove",
+          "operation": "RECOVERY_UPDATE",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x9ce5606e"
+          ]
+        },
+        {
+          "selector": "0x987f9928",
+          "function": "updateTimeLockRequestAndApprove",
+          "operation": "TIMELOCK_UPDATE",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x949ab909"
+          ]
+        },
+        {
+          "selector": "0xf864d684",
+          "function": "executeTransferOwnership",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 50,
+          "actions": [
+            "EXECUTE_TIME_DELAY_APPROVE",
+            "SIGN_META_APPROVE",
+            "SIGN_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0x29fc22cd",
+          "function": "executeBroadcasterUpdate",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 55,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST",
+            "EXECUTE_TIME_DELAY_APPROVE",
+            "EXECUTE_TIME_DELAY_CANCEL",
+            "SIGN_META_APPROVE",
+            "SIGN_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0x9ce5606e",
+          "function": "executeRecoveryUpdate",
+          "operation": "RECOVERY_UPDATE",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x9ce5606e"
+          ]
+        },
+        {
+          "selector": "0x949ab909",
+          "function": "executeTimeLockUpdate",
+          "operation": "TIMELOCK_UPDATE",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x949ab909"
+          ]
+        }
+      ]
+    },
+    {
+      "hash": "0x4a20cc833c13f0b7e71c8c74810a8f97737829513da1fbb806c0d9d370cf497e",
+      "name": "BROADCASTER_ROLE",
+      "isProtected": true,
+      "maxWallets": "3",
+      "wallets": [
+        {
+          "address": "0x5111a84662C6671E3DDA0B915B66085765AaFAFe",
+          "label": "Controller"
+        }
+      ],
+      "permissions": [
+        {
+          "selector": "0xde0df793",
+          "function": "requestAndApproveExecution",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xde0df793"
+          ]
+        },
+        {
+          "selector": "0x532abced",
+          "function": "approveTimeLockExecutionWithMetaTx",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 128,
+          "actions": [
+            "EXECUTE_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x532abced"
+          ]
+        },
+        {
+          "selector": "0x4420bbdc",
+          "function": "cancelTimeLockExecutionWithMetaTx",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 256,
+          "actions": [
+            "EXECUTE_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x4420bbdc"
+          ]
+        },
+        {
+          "selector": "0xc696bdee",
+          "function": "guardConfigBatchRequestAndApprove",
+          "operation": "CONTROLLER_CONFIG_BATCH",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x0be9292f"
+          ]
+        },
+        {
+          "selector": "0x0be9292f",
+          "function": "executeGuardConfigBatch",
+          "operation": "CONTROLLER_CONFIG_BATCH",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x0be9292f"
+          ]
+        },
+        {
+          "selector": "0xdfcd4035",
+          "function": "roleConfigBatchRequestAndApprove",
+          "operation": "ROLE_CONFIG_BATCH",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xb8fa7b40"
+          ]
+        },
+        {
+          "selector": "0xb8fa7b40",
+          "function": "executeRoleConfigBatch",
+          "operation": "ROLE_CONFIG_BATCH",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xb8fa7b40"
+          ]
+        },
+        {
+          "selector": "0xfffb6f27",
+          "function": "transferOwnershipApprovalWithMetaTx",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 128,
+          "actions": [
+            "EXECUTE_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0xc6e4e631",
+          "function": "transferOwnershipCancellationWithMetaTx",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 256,
+          "actions": [
+            "EXECUTE_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0x2ae694e4",
+          "function": "updateBroadcasterApprovalWithMetaTx",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 128,
+          "actions": [
+            "EXECUTE_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0x12fb28ec",
+          "function": "updateBroadcasterCancellationWithMetaTx",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 256,
+          "actions": [
+            "EXECUTE_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0xd2a7e022",
+          "function": "updateRecoveryRequestAndApprove",
+          "operation": "RECOVERY_UPDATE",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x9ce5606e"
+          ]
+        },
+        {
+          "selector": "0x987f9928",
+          "function": "updateTimeLockRequestAndApprove",
+          "operation": "TIMELOCK_UPDATE",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x949ab909"
+          ]
+        },
+        {
+          "selector": "0xf864d684",
+          "function": "executeTransferOwnership",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 384,
+          "actions": [
+            "EXECUTE_META_APPROVE",
+            "EXECUTE_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0x29fc22cd",
+          "function": "executeBroadcasterUpdate",
+          "operation": "BROADCASTER_UPDATE",
+          "bitmap": 384,
+          "actions": [
+            "EXECUTE_META_APPROVE",
+            "EXECUTE_META_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x29fc22cd"
+          ]
+        },
+        {
+          "selector": "0x9ce5606e",
+          "function": "executeRecoveryUpdate",
+          "operation": "RECOVERY_UPDATE",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x9ce5606e"
+          ]
+        },
+        {
+          "selector": "0x949ab909",
+          "function": "executeTimeLockUpdate",
+          "operation": "TIMELOCK_UPDATE",
+          "bitmap": 64,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x949ab909"
+          ]
+        },
+        {
+          "selector": "0xa9059cbb",
+          "function": "transfer",
+          "operation": "ERC20_TRANSFER",
+          "bitmap": 192,
+          "actions": [
+            "EXECUTE_META_REQUEST_AND_APPROVE",
+            "EXECUTE_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xa9059cbb"
+          ]
+        }
+      ]
+    },
+    {
+      "hash": "0x0acf805600123ef007091da3b3ffb39474074c656c127aa68cb0ffec232a8ff8",
+      "name": "RECOVERY_ROLE",
+      "isProtected": true,
+      "maxWallets": "1",
+      "wallets": [
+        {
+          "address": "0xeF8d8f35944b984D2f94907CDE4c3986a8C23974",
+          "label": "recovery"
+        }
+      ],
+      "permissions": [
+        {
+          "selector": "0x538cdba8",
+          "function": "transferOwnershipRequest",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 1,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0xb7d254d6",
+          "function": "transferOwnershipDelayedApproval",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 2,
+          "actions": [
+            "EXECUTE_TIME_DELAY_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0x5f861ebf",
+          "function": "transferOwnershipCancellation",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 4,
+          "actions": [
+            "EXECUTE_TIME_DELAY_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        },
+        {
+          "selector": "0xf864d684",
+          "function": "executeTransferOwnership",
+          "operation": "OWNERSHIP_TRANSFER",
+          "bitmap": 7,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST",
+            "EXECUTE_TIME_DELAY_APPROVE",
+            "EXECUTE_TIME_DELAY_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0xf864d684"
+          ]
+        }
+      ]
+    },
+    {
+      "hash": "0x93932fb509ae2e46a53ce6a0d1e6536ab17e2379940d032077f3553a784ff2f3",
+      "name": "PINKY_CREDITOR",
+      "isProtected": false,
+      "maxWallets": "1",
+      "wallets": [
+        {
+          "address": "0xfd686C3fc77B0eCA1db70e929a9C4ed4ae949f33",
+          "label": "lender"
+        }
+      ],
+      "permissions": [
+        {
+          "selector": "0xb260c42a",
+          "function": "activate",
+          "operation": "PINKY_RECOVERY_ACTIVATE",
+          "bitmap": 3,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST",
+            "EXECUTE_TIME_DELAY_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xb260c42a"
+          ]
+        },
+        {
+          "selector": "0xe85b3c5e",
+          "function": "executeWithTimeLock",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 1,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST"
+          ],
+          "handlerForSelectors": [
+            "0xe85b3c5e"
+          ]
+        },
+        {
+          "selector": "0x805f14ab",
+          "function": "approveTimeLockExecution",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 2,
+          "actions": [
+            "EXECUTE_TIME_DELAY_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x805f14ab"
+          ]
+        },
+        {
+          "selector": "0xa9059cbb",
+          "function": "transfer",
+          "operation": "ERC20_TRANSFER",
+          "bitmap": 20,
+          "actions": [
+            "EXECUTE_TIME_DELAY_CANCEL",
+            "SIGN_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xa9059cbb"
+          ]
+        },
+        {
+          "selector": "0x532abced",
+          "function": "approveTimeLockExecutionWithMetaTx",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 16,
+          "actions": [
+            "SIGN_META_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0x532abced"
+          ]
+        },
+        {
+          "selector": "0x97b292fa",
+          "function": "cancelTimeLockExecution",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 4,
+          "actions": [
+            "EXECUTE_TIME_DELAY_CANCEL"
+          ],
+          "handlerForSelectors": [
+            "0x97b292fa"
+          ]
+        }
+      ]
+    },
+    {
+      "hash": "0xf10cb3b4691fd9d8b7a288be550f64e3a0506d4941a974b0e086aeb8b0beef93",
+      "name": "PINKY_OPERATOR",
+      "isProtected": false,
+      "maxWallets": "1",
+      "wallets": [
+        {
+          "address": "0x84fbf160d0b763c93229f9fC1950a4c492A615DA",
+          "label": "borrower signer (agent)"
+        }
+      ],
+      "permissions": [
+        {
+          "selector": "0xa9059cbb",
+          "function": "transfer",
+          "operation": "ERC20_TRANSFER",
+          "bitmap": 9,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST",
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xa9059cbb"
+          ]
+        },
+        {
+          "selector": "0xde0df793",
+          "function": "requestAndApproveExecution",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 8,
+          "actions": [
+            "SIGN_META_REQUEST_AND_APPROVE"
+          ],
+          "handlerForSelectors": [
+            "0xde0df793"
+          ]
+        },
+        {
+          "selector": "0xe85b3c5e",
+          "function": "executeWithTimeLock",
+          "operation": "CONTROLLER_OPERATION",
+          "bitmap": 1,
+          "actions": [
+            "EXECUTE_TIME_DELAY_REQUEST"
+          ],
+          "handlerForSelectors": [
+            "0xe85b3c5e"
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "selector": "0xe85b3c5e",
+      "signature": "executeWithTimeLock(address,uint256,bytes4,bytes,uint256,bytes32)",
+      "operation": "CONTROLLER_OPERATION",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0xe85b3c5e"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x805f14ab",
+      "signature": "approveTimeLockExecution(uint256)",
+      "operation": "CONTROLLER_OPERATION",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0x805f14ab"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x97b292fa",
+      "signature": "cancelTimeLockExecution(uint256)",
+      "operation": "CONTROLLER_OPERATION",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0x97b292fa"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x532abced",
+      "signature": "approveTimeLockExecutionWithMetaTx(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "CONTROLLER_OPERATION",
+      "supportedActions": [
+        "SIGN_META_APPROVE",
+        "EXECUTE_META_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0x532abced"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x4420bbdc",
+      "signature": "cancelTimeLockExecutionWithMetaTx(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "CONTROLLER_OPERATION",
+      "supportedActions": [
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0x4420bbdc"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xde0df793",
+      "signature": "requestAndApproveExecution(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "CONTROLLER_OPERATION",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0xde0df793"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xc696bdee",
+      "signature": "guardConfigBatchRequestAndApprove(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "CONTROLLER_CONFIG_BATCH",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x0be9292f"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x0be9292f",
+      "signature": "executeGuardConfigBatch((uint8,bytes)[])",
+      "operation": "CONTROLLER_CONFIG_BATCH",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0x0be9292f"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x6b15b619",
+      "signature": "executeWithPayment(address,uint256,bytes4,bytes,uint256,bytes32,(address,uint256,address,uint256))",
+      "operation": "CONTROLLER_OPERATION",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0x6b15b619"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x07c5f46d",
+      "signature": "__bloxchain_attached_payment_recipient__()",
+      "operation": "ATTACHED_PAYMENT_RECIPIENT",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST",
+        "EXECUTE_TIME_DELAY_APPROVE",
+        "EXECUTE_TIME_DELAY_CANCEL",
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "SIGN_META_APPROVE",
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_APPROVE",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": true,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0x07c5f46d"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xd8cb519d",
+      "signature": "__bloxchain_native_transfer__()",
+      "operation": "NATIVE_TRANSFER",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST",
+        "EXECUTE_TIME_DELAY_APPROVE",
+        "EXECUTE_TIME_DELAY_CANCEL",
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "SIGN_META_APPROVE",
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_APPROVE",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": true,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0xd8cb519d"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xa9059cbb",
+      "signature": "transfer(address,uint256)",
+      "operation": "ERC20_TRANSFER",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST",
+        "EXECUTE_TIME_DELAY_APPROVE",
+        "EXECUTE_TIME_DELAY_CANCEL",
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "SIGN_META_APPROVE",
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_APPROVE",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": true,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0xa9059cbb"
+      ],
+      "whitelistedTargets": [
+        {
+          "address": "0xf4c3064B16294b8783623406EF8e35b6A9257488",
+          "label": "pUSD (TestToken)"
+        }
+      ]
+    },
+    {
+      "selector": "0xdfcd4035",
+      "signature": "roleConfigBatchRequestAndApprove(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "ROLE_CONFIG_BATCH",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xb8fa7b40"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xb8fa7b40",
+      "signature": "executeRoleConfigBatch((uint8,bytes)[])",
+      "operation": "ROLE_CONFIG_BATCH",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": false,
+      "handlerForSelectors": [
+        "0xb8fa7b40"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xfffb6f27",
+      "signature": "transferOwnershipApprovalWithMetaTx(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "OWNERSHIP_TRANSFER",
+      "supportedActions": [
+        "SIGN_META_APPROVE",
+        "EXECUTE_META_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xf864d684"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xc6e4e631",
+      "signature": "transferOwnershipCancellationWithMetaTx(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "OWNERSHIP_TRANSFER",
+      "supportedActions": [
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xf864d684"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x2ae694e4",
+      "signature": "updateBroadcasterApprovalWithMetaTx(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "BROADCASTER_UPDATE",
+      "supportedActions": [
+        "SIGN_META_APPROVE",
+        "EXECUTE_META_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x29fc22cd"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x12fb28ec",
+      "signature": "updateBroadcasterCancellationWithMetaTx(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "BROADCASTER_UPDATE",
+      "supportedActions": [
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x29fc22cd"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xd2a7e022",
+      "signature": "updateRecoveryRequestAndApprove(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "RECOVERY_UPDATE",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x9ce5606e"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x987f9928",
+      "signature": "updateTimeLockRequestAndApprove(((uint256,uint256,uint8,(address,address,uint256,uint256,bytes32,bytes4,bytes),bytes32,bytes32,(address,uint256,address,uint256)),(uint256,uint256,address,bytes4,uint8,uint256,uint256,address),bytes32,bytes,bytes))",
+      "operation": "TIMELOCK_UPDATE",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x949ab909"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x538cdba8",
+      "signature": "transferOwnershipRequest()",
+      "operation": "OWNERSHIP_TRANSFER",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xf864d684"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xb7d254d6",
+      "signature": "transferOwnershipDelayedApproval(uint256)",
+      "operation": "OWNERSHIP_TRANSFER",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xf864d684"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x5f861ebf",
+      "signature": "transferOwnershipCancellation(uint256)",
+      "operation": "OWNERSHIP_TRANSFER",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xf864d684"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x720ea2ba",
+      "signature": "updateBroadcasterRequest(address,address)",
+      "operation": "BROADCASTER_UPDATE",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x29fc22cd"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x383a01aa",
+      "signature": "updateBroadcasterDelayedApproval(uint256)",
+      "operation": "BROADCASTER_UPDATE",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x29fc22cd"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x62544d90",
+      "signature": "updateBroadcasterCancellation(uint256)",
+      "operation": "BROADCASTER_UPDATE",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x29fc22cd"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xf864d684",
+      "signature": "executeTransferOwnership(address)",
+      "operation": "OWNERSHIP_TRANSFER",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST",
+        "EXECUTE_TIME_DELAY_APPROVE",
+        "EXECUTE_TIME_DELAY_CANCEL",
+        "SIGN_META_APPROVE",
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_APPROVE",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xf864d684"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x29fc22cd",
+      "signature": "executeBroadcasterUpdate(address,address)",
+      "operation": "BROADCASTER_UPDATE",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST",
+        "EXECUTE_TIME_DELAY_APPROVE",
+        "EXECUTE_TIME_DELAY_CANCEL",
+        "SIGN_META_APPROVE",
+        "SIGN_META_CANCEL",
+        "EXECUTE_META_APPROVE",
+        "EXECUTE_META_CANCEL"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x29fc22cd"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x9ce5606e",
+      "signature": "executeRecoveryUpdate(address)",
+      "operation": "RECOVERY_UPDATE",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x9ce5606e"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0x949ab909",
+      "signature": "executeTimeLockUpdate(uint256)",
+      "operation": "TIMELOCK_UPDATE",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": true,
+      "isGrantRevocable": false,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x949ab909"
+      ],
+      "whitelistedTargets": []
+    },
+    {
+      "selector": "0xb260c42a",
+      "signature": "activate(uint256)",
+      "operation": "PINKY_RECOVERY_ACTIVATE",
+      "supportedActions": [
+        "EXECUTE_TIME_DELAY_REQUEST",
+        "EXECUTE_TIME_DELAY_APPROVE",
+        "EXECUTE_TIME_DELAY_CANCEL"
+      ],
+      "isProtected": false,
+      "isGrantRevocable": true,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0xb260c42a"
+      ],
+      "whitelistedTargets": [
+        {
+          "address": "0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A",
+          "label": "RecoverySwitch"
+        }
+      ]
+    },
+    {
+      "selector": "0x095ea7b3",
+      "signature": "approve(address,uint256)",
+      "operation": "PINKY_ALLOWANCE",
+      "supportedActions": [
+        "SIGN_META_REQUEST_AND_APPROVE",
+        "EXECUTE_META_REQUEST_AND_APPROVE"
+      ],
+      "isProtected": false,
+      "isGrantRevocable": true,
+      "enforceHandlerRelations": true,
+      "handlerForSelectors": [
+        "0x095ea7b3"
+      ],
+      "whitelistedTargets": []
+    }
+  ],
+  "pendingRequests": [
+    {
+      "txId": 3,
+      "status": "PENDING",
+      "requester": {
+        "address": "0xfd686C3fc77B0eCA1db70e929a9C4ed4ae949f33",
+        "label": "lender"
+      },
+      "target": {
+        "address": "0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A",
+        "label": "RecoverySwitch"
+      },
+      "selector": "0xb260c42a",
+      "function": "activate",
+      "operationType": "0xde3c58c1860abaa4cec1b4f449f92c8c09569f494d5aa79f8a8a40f734ca986c",
+      "releaseTime": 1796557555,
+      "releaseTimeUTC": "2026-12-06T11:45:55.000Z"
+    },
+    {
+      "txId": 4,
+      "status": "PENDING",
+      "requester": {
+        "address": "0xfd686C3fc77B0eCA1db70e929a9C4ed4ae949f33",
+        "label": "lender"
+      },
+      "target": {
+        "address": "0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A",
+        "label": "RecoverySwitch"
+      },
+      "selector": "0xb260c42a",
+      "function": "activate",
+      "operationType": "0xde3c58c1860abaa4cec1b4f449f92c8c09569f494d5aa79f8a8a40f734ca986c",
+      "releaseTime": 1796558304,
+      "releaseTimeUTC": "2026-12-06T11:58:24.000Z"
+    },
+    {
+      "txId": 5,
+      "status": "PENDING",
+      "requester": {
+        "address": "0xfd686C3fc77B0eCA1db70e929a9C4ed4ae949f33",
+        "label": "lender"
+      },
+      "target": {
+        "address": "0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A",
+        "label": "RecoverySwitch"
+      },
+      "selector": "0xb260c42a",
+      "function": "activate",
+      "operationType": "0xde3c58c1860abaa4cec1b4f449f92c8c09569f494d5aa79f8a8a40f734ca986c",
+      "releaseTime": 1796558306,
+      "releaseTimeUTC": "2026-12-06T11:58:26.000Z"
+    },
+    {
+      "txId": 13,
+      "status": "PENDING",
+      "requester": {
+        "address": "0x434423df93BD1b1c703c6535f74b4244309aF207",
+        "label": "owner"
+      },
+      "target": {
+        "address": "0x6ed239A73eb39b294Fc3f1d4CE40E26945538F36",
+        "label": "Account A"
+      },
+      "selector": "0x29fc22cd",
+      "function": "executeBroadcasterUpdate",
+      "operationType": "0xae23396f8eb008d2f5f9673f91ccf20bf248201a6e0dbeaf46c421777ad8dc5b",
+      "releaseTime": 1796572496,
+      "releaseTimeUTC": "2026-12-06T15:54:56.000Z"
+    }
+  ],
+  "facilityAllowance": {
+    "token": {
+      "address": "0xf4c3064B16294b8783623406EF8e35b6A9257488",
+      "label": "pUSD (TestToken)"
+    },
+    "spender": {
+      "address": "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+      "label": "CreditFacility"
+    },
+    "allowance": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+    "isMax": true,
+    "accountBalance": "30000000"
+  },
+  "checks": [
+    {
+      "id": "owner",
+      "claim": "owner is the shared owner wallet",
+      "ok": true,
+      "detail": "owner"
+    },
+    {
+      "id": "recovery",
+      "claim": "recovery is the shared recovery wallet",
+      "ok": true,
+      "detail": "recovery"
+    },
+    {
+      "id": "timelock",
+      "claim": "account time lock is 24 hours",
+      "ok": true,
+      "detail": "86400s"
+    },
+    {
+      "id": "broadcaster",
+      "claim": "the Controller is the account's sole broadcaster",
+      "ok": true,
+      "detail": "Controller"
+    },
+    {
+      "id": "operator-member",
+      "claim": "PINKY_OPERATOR has exactly one wallet: the borrower signer",
+      "ok": true,
+      "detail": "0x84fbf160d0b763c93229f9fc1950a4c492a615da"
+    },
+    {
+      "id": "creditor-member",
+      "claim": "PINKY_CREDITOR has exactly one wallet: the lender",
+      "ok": true,
+      "detail": "0xfd686c3fc77b0eca1db70e929a9c4ed4ae949f33"
+    },
+    {
+      "id": "role-union",
+      "claim": "no grant outside what Controller._checkRoleUnion allows",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "id": "op-sign",
+      "claim": "operator can sign request-and-approve on transfer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "op-request",
+      "claim": "operator can request a time-locked transfer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "op-no-approve",
+      "claim": "operator cannot approve or cancel a time-locked transfer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "bc-relay",
+      "claim": "broadcaster role can relay transfer meta-transactions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "cr-approve",
+      "claim": "creditor can sign meta-approvals of a transfer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "cr-cancel",
+      "claim": "creditor can cancel a time-locked transfer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "cr-activate",
+      "claim": "creditor can request and approve activate(loanId)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "cr-no-cancel-activate",
+      "claim": "nobody can cancel the activate request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "no-native",
+      "claim": "nobody holds a native-transfer grant",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "no-approve",
+      "claim": "nobody holds a token-approve grant",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "wl-transfer",
+      "claim": "transfer is whitelisted to the pUSD token only",
+      "ok": true,
+      "detail": "0xf4c3064b16294b8783623406ef8e35b6a9257488"
+    },
+    {
+      "id": "wl-activate",
+      "claim": "activate is whitelisted to the RecoverySwitch only",
+      "ok": true,
+      "detail": "0xac86765ee9ab9ec3ae5bd6d507a0dc006300bd9a"
+    },
+    {
+      "id": "wl-approve",
+      "claim": "approve has no whitelisted target",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "id": "allowance",
+      "claim": "the account approved the facility for max pUSD",
+      "ok": true,
+      "detail": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+    },
+    {
+      "id": "pending-recovery",
+      "claim": "the queued recovery activations are pending on the RecoverySwitch",
+      "ok": true,
+      "detail": "tx 3, tx 4, tx 5"
+    },
+    {
+      "id": "pending-no-payment",
+      "claim": "no pending request is a payment or an approval",
+      "ok": true,
+      "detail": "tx 13 executeBroadcasterUpdate by owner"
+    }
+  ]
+}
