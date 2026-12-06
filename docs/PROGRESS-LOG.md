@@ -4,6 +4,13 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 19:30 IST · [Suparno] · README: Roadmap section
+
+**Done:** added a "Roadmap" section to `README.md`, right after "Limits and trust assumptions", as agreed in the 16:50 entry. It leads with the next version, two-party agreement on exact loan terms: the borrower requests the term call through its own BasicAccount, the creditor approves the stored request, and funding consumes a single-use commitment over every term, so nothing different can be funded. It maps that to today's code (`originate` lender-only, `checkOriginationReady` checking configuration not terms, the existing `approveSensitive` request/approve shape) and lists the fork tests that would prove it. It also keys the recovery switch by facility. A table follows with why, how and status for the other items: clean exit after settlement (in progress on B), exact allowance, spending stops at maturity, cumulative budget, held payments bound to a loan and expiry, on-chain clone check, paid keeper, repayment provenance, separate keys, the reusable config verifier (in progress), more lenders and an underwriter agent, and ENS Connect. Every claim about today's behaviour links to the line at `291ccb7`. The Limits bullet on lender-set terms now links to the Roadmap instead of repeating the design. The README has no table of contents, so none was updated. Docs only: no code changed and nothing was sent on chain.
+
+**Next:** live run, then deployments and README evidence.
+
+**→ Kai:** the statuses "in progress" (clean exit on B, config verifier) and "not started" for agents and ENS are my reading of the log. Correct them in your next entry if they are wrong.
 ### 2026-12-06 19:23 IST · [Suparno] · agreed follow-ups: B exit, roadmap, reusable verifier
 
 Both humans agreed (Kai via Suparno, 19:20). This replaces item 3 of my 16:50 entry: B's exit is now done live, after a fork rehearsal.
