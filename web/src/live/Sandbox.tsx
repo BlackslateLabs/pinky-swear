@@ -55,6 +55,7 @@ export function Sandbox() {
   const [amt, setAmt] = useState('')
   const [formErr, setFormErr] = useState<string | null>(null)
   const seq = useRef(0) // only the latest answer is shown
+  const outRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let alive = true
@@ -65,6 +66,11 @@ export function Sandbox() {
       alive = false
     }
   }, [])
+
+  // On a narrow screen the answer lands below the fold: bring it into view.
+  useEffect(() => {
+    if (out) outRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [out])
 
   async function submit(key: string, body: unknown) {
     const mine = ++seq.current
@@ -113,8 +119,8 @@ export function Sandbox() {
 
       {avail === 'unavailable' && (
         <div className="sbx-note" role="status">
-          The sandbox needs the site’s API, and it isn’t reachable from here. On the hosted site it just works; to run it
-          locally see <code>web/README.md</code>.
+          The sandbox can’t reach its API right now, so there is nothing to try yet. (Running the site locally? See{' '}
+          <code>web/README.md</code>.)
         </div>
       )}
       {(avail === 'closed' || out?.kind === 'closed') && (
@@ -176,7 +182,7 @@ export function Sandbox() {
         {formErr && <div className="err">{formErr}</div>}
       </form>
 
-      <div className="sbx-out" aria-live="polite">
+      <div className="sbx-out" aria-live="polite" ref={outRef}>
         {busy && <div className="sbx-wait">asking the contracts…</div>}
         {!busy && out?.kind === 'error' && <div className="err">{out.text}</div>}
         {!busy && out?.kind === 'verdict' && <VerdictCard v={out.v} />}
