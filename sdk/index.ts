@@ -35,6 +35,7 @@ import {
   toHex,
   type Abi,
   type AbiFunction,
+  type AbiParameter,
   type Address,
   type Hex,
 } from "viem";
@@ -87,6 +88,15 @@ export type PaymentResult =
     }
   | { status: "REFUSED"; reason: string; txHash?: string };
 
+/** What a dry run (eth_call) of the live contracts said. Nothing is ever broadcast. */
+export type SimulationResult = {
+  verdict: "ALLOWED" | "REFUSED";
+  /** "ErrorName(arg, arg)" decoded from the revert; set only when REFUSED. */
+  reason?: string;
+  /** The block the call was simulated against. */
+  block: number;
+};
+
 export const LOAN_STATES = ["NONE", "ACTIVE", "REPAID", "DEFAULTED", "CLOSED"] as const;
 export type LoanStateName = (typeof LOAN_STATES)[number];
 
@@ -118,7 +128,7 @@ export type LoanView = {
 export type Deployments = {
   chainId: number;
   contracts: { Controller: string; CreditFacility: string; TestToken: string };
-  roles: { lender: string };
+  roles: { lender: string; deployer?: string };
 };
 
 export type PinkyOptions = {
@@ -150,6 +160,8 @@ export const REFUSAL_ABI: Abi = [
 const TRANSFER_SELECTOR = "0xa9059cbb" as const; // transfer(address,uint256)
 const ERC20_TRANSFER_OP = keccak256(toHex("ERC20_TRANSFER"));
 const META_DEADLINE_SEC = 3600n;
+/** Signature lifetime for simulations: the signed payload reaches the RPC provider, so keep it short. */
+const SIMULATE_DEADLINE_SEC = 120n;
 const REQUEST_AND_APPROVE_SELECTOR = toFunctionSelector(
   accountAbi.find((x) => x.type === "function" && x.name === "requestAndApproveExecution") as AbiFunction,
 );
@@ -225,6 +237,29 @@ export function unknownOutcomeError(err: unknown, what: string, nothingSent = tr
         : "The request may or may not have been sent; check the account's pending requests before retrying."),
     { cause: err },
   );
+}
+
+/** An all-zero value for an ABI type (structs and arrays recursively): a structurally valid, unsigned argument. */
+function zeroValue(p: AbiParameter): unknown {
+  if (p.type.endsWith("]")) return [];
+  if (p.type === "tuple") return Object.fromEntries(((p as unknown as { components: AbiParameter[] }).components).map((c) => [c.name, zeroValue(c)]));
+  if (p.type === "address") return "0x0000000000000000000000000000000000000000";
+  if (p.type === "bool") return false;
+  if (p.type === "string") return "";
+  if (p.type === "bytes") return "0x";
+  if (p.type.startsWith("bytes")) return `0x${"00".repeat(Number(p.type.slice(5)))}`;
+  return 0n; // (u)intN and enums
+}
+
+/** Controller.relayGovernance's meta-tx argument, structurally valid but UNSIGNED (no signature, no owner key involved). */
+export function unsignedGovernanceMetaTx(account: Address): unknown {
+  const fn = controllerAbi.find((x) => x.type === "function" && x.name === "relayGovernance") as AbiFunction;
+  const meta = zeroValue(fn.inputs[1]) as { params: Record<string, unknown> };
+  meta.params.handlerContract = account;
+  meta.params.handlerSelector = toFunctionSelector(
+    accountAbi.find((x) => x.type === "function" && x.name === "updateBroadcasterApprovalWithMetaTx") as AbiFunction,
+  );
+  return meta;
 }
 
 function envKey(...names: string[]): Hex {
@@ -319,11 +354,11 @@ export function createPinky(opts: PinkyOptions = {}) {
   const secure = (account: Address) => new SecureOwnable(bloxPub, undefined, account, chain, lender);
 
   /** Borrower-signed request-and-approve meta-tx for `token.transfer(recipient, amount)` from `account`. */
-  async function signTransfer(account: Address, recipient: Address, amount: bigint, key: Hex) {
+  async function signTransfer(account: Address, recipient: Address, amount: bigint, key: Hex, deadlineSec: bigint = META_DEADLINE_SEC) {
     const borrower = privateKeyToAccount(key);
     // The account fills chain id, nonce and an absolute deadline (now + duration) itself.
     const metaParams = await secure(account).createMetaTxParams(
-      account, REQUEST_AND_APPROVE_SELECTOR, TxAction.SIGN_META_REQUEST_AND_APPROVE, META_DEADLINE_SEC, 0n, borrower.address,
+      account, REQUEST_AND_APPROVE_SELECTOR, TxAction.SIGN_META_REQUEST_AND_APPROVE, deadlineSec, 0n, borrower.address,
     );
     const txParams = MetaTransactionBuilder.createTxParams(
       borrower.address, token, 0n, 0n, ERC20_TRANSFER_OP, TRANSFER_SELECTOR,
@@ -420,7 +455,48 @@ export function createPinky(opts: PinkyOptions = {}) {
     return relay(loanId, recipient, amount);
   }
 
-  return { readLoan, isAllowedRecipient, pay, addresses: { controller, facility, token, lender } };
+  // ---------------------------------------------------------------- simulation (eth_call only, never broadcasts)
+
+  /** Run `call` against the latest block; a contract revert is a REFUSED verdict, anything else throws. */
+  async function dryRun(call: (block: bigint) => Promise<unknown>): Promise<SimulationResult> {
+    const block = await pub.getBlockNumber();
+    try {
+      await call(block);
+      return { verdict: "ALLOWED", block: Number(block) };
+    } catch (err) {
+      if (!isContractRevert(err)) throw err;
+      return { verdict: "REFUSED", reason: refusalReason(err), block: Number(block) };
+    }
+  }
+
+  /**
+   * Would `pay(intent)` be accepted right now? Signs the borrower meta-tx exactly as `pay` does, but with a
+   * short deadline, and eth_calls Controller.relayPayment. Never sends a transaction and never returns the
+   * signature or the meta-tx. Only contract reverts yield REFUSED; network errors throw.
+   */
+  async function simulate(intent: PaymentIntent): Promise<SimulationResult> {
+    const { loanId, recipient, amount } = checkIntent(intent);
+    const block = await pub.getBlockNumber();
+    const fac = (await pub.readContract({ address: facility, abi: facilityAbi, functionName: "loan", args: [loanId], blockNumber: block })) as { account: Address };
+    if (BigInt(fac.account) === 0n) return { verdict: "REFUSED", reason: `WrongLoanState(${loanId})`, block: Number(block) };
+    const meta = await signTransfer(fac.account, recipient, amount, borrowerKey(), SIMULATE_DEADLINE_SEC);
+    // Any address may relay, so the call goes out "from" a known address; no relayer key is needed.
+    const from = getAddress(d.roles.deployer ?? d.roles.lender);
+    return dryRun((b) => pub.simulateContract({ address: controller, abi: REFUSAL_ABI, functionName: "relayPayment", args: [loanId, meta], account: from, blockNumber: b }));
+  }
+
+  /** Would the lender's `CreditFacility.collect(loanId)` succeed right now? (eth_call from the lender.) */
+  const simulateCollect = (loanId: number): Promise<SimulationResult> =>
+    dryRun((b) => pub.simulateContract({ address: facility, abi: facilityAbi, functionName: "collect", args: [BigInt(loanId)], account: lender, blockNumber: b }));
+
+  /** Would the Controller let the owner's governance meta-tx through to `account`? Unsigned: it must stop at CovenantActive. */
+  const simulateEscape = (account: Address): Promise<SimulationResult> =>
+    dryRun((b) => pub.simulateContract({
+      address: controller, abi: REFUSAL_ABI, functionName: "relayGovernance",
+      args: [getAddress(account), unsignedGovernanceMetaTx(getAddress(account))], account: lender, blockNumber: b,
+    }));
+
+  return { readLoan, isAllowedRecipient, pay, simulate, simulateCollect, simulateEscape, addresses: { controller, facility, token, lender } };
 }
 
 // ------------------------------------------------------------------ default instance
@@ -431,3 +507,5 @@ const client = () => (defaultClient ??= createPinky());
 /** INTERFACES.md: `pay(intent: PaymentIntent): Promise<PaymentResult>`. Keys from the environment. */
 export const pay = (intent: PaymentIntent) => client().pay(intent);
 export const readLoan = (loanId: number) => client().readLoan(loanId);
+/** Dry run of `pay(intent)` against the live contracts. Never broadcasts. Keys from the environment. */
+export const simulate = (intent: PaymentIntent) => client().simulate(intent);
