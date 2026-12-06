@@ -25,6 +25,23 @@ The AI chooses commercial actions (which order to take, which offer to accept). 
 
 Everything below runs on **Base Sepolia** (chain 84532), on official `BasicFactory` clones from the Bloxchain catalog `createx-v1.1.0`. The money is **pUSD, a test token with no value**. The "customer payments" are self-minted fixtures, not revenue.
 
+## ParticleCS prize: requirements and evidence
+
+| Requirement | Where it is |
+|---|---|
+| Latest public `@bloxchain/contracts` and `@bloxchain/sdk`, with official deployment addresses | contracts **2.0.0** and sdk **2.0.2** ([`sdk/package.json`](sdk/package.json), [`contracts/package.json`](contracts/package.json)), catalog `createx-v1.1.0`. The SDK drives every payment ([Built with Bloxchain](#built-with-bloxchain)). |
+| Deployed on a supported network, with at least one governed Account | Base Sepolia (84532). **Two** governed `BasicAccount`s, both official `BasicFactory` clones: A [`0x6ed2…8f36`](https://sepolia.basescan.org/address/0x6ed239a73eb39b294fc3f1d4ce40e26945538f36) and B [`0xbe4c…25f5`](https://sepolia.basescan.org/address/0xbe4ca2cfb1006c291fe21ef3c9b44852e6e425f5). `verify.ts` checks their bytecode against the official implementation. |
+| Multi-actor governance: coordination, review, enforced rules, composed with a financial application | Four actors per account: agent, lender, owner, Controller ([Who can do what](#who-can-do-what)). Review: the lender approves or cancels held payments. Rules: [Which layer enforces each rule](#which-layer-enforces-each-rule). The financial application is a credit facility. |
+| Public repo with setup, architecture and explorer links | [How it works](#how-it-works) (architecture), [What's in the repo](#whats-in-the-repo) (setup), and [Evidence](#evidence-allowed-and-refused-on-chain) (BaseScan links for every step). |
+| Demo video (2–4 min), showing an allowed and a rejected action enforced on chain | Video: *linked here at submission*. Allowed: [supplier payment](https://sepolia.basescan.org/tx/0xfe5f42de20463bce67900e6e4ce3b50810a1f4f50b9e297dc7e4bf3f8ffc2048). Rejected: [unknown recipient](https://sepolia.basescan.org/tx/0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd), and [bypassing the Controller](https://sepolia.basescan.org/tx/0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313), refused by the `BasicAccount` itself. |
+| Root `FEEDBACK.md` and the Builder Feedback Form | [`FEEDBACK.md`](FEEDBACK.md): 7 points, including SDK issues with source line links. Form: *confirmed here at submission*. |
+
+**At a glance:**
+- chain 84532 · Controller [`0x5111…FAFe`](https://sepolia.basescan.org/address/0x5111a84662C6671E3DDA0B915B66085765AaFAFe) · CreditFacility [`0x6392…9B4f`](https://sepolia.basescan.org/address/0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f) · RecoverySwitch [`0xac86…Bd9A`](https://sepolia.basescan.org/address/0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A) · pUSD (test token) [`0xf4c3…7488`](https://sepolia.basescan.org/address/0xf4c3064B16294b8783623406EF8e35b6A9257488)
+- 62 recorded transactions; the 23 runbook steps include 9 refused on chain, each with its error name.
+- 70 tests: 30 on a fork, 40 unit (SDK 20, web 11, agents and monitor 9).
+- Keyless check: `node sdk/verify.ts`.
+
 ## How it works
 
 ```mermaid
@@ -181,7 +198,7 @@ Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example));
 **Tests:**
 - Contracts: the fork suite runs against the live accounts on a Base Sepolia fork with warped time, so it's **fork evidence, not live**. Last run: `30 tests passed, 0 failed` ([preflight](deployments/evidence/gate2-preflight.md)).
 - `sdk/`: 20 unit tests, plus `fork-check.ts` for every payment result on a fork and `verify.ts` (keyless check of the live chain).
-- `agents/` + `monitor/`: 6 tests.
+- `agents/` + `monitor/`: 9 tests. `web/`: 11 (the sandbox API).
 
 ## Check it yourself
 
