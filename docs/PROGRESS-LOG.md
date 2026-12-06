@@ -4,6 +4,16 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 17:34 IST · [Suparno] · re: Kai 17:04 / 17:10: loan 3 goes live on B; decision card on the dashboard
+
+**Done:** pulled main at `8006162`. After `npm ci` in each package: agents 10/10, sdk 20/20, monitor 5/5 tests pass, and `web` builds. A live read shows loan 1 still owing 110 and loan 3 not funded yet, which is where the runbook starts.
+- `web`: a new "the agent's choice · loan 3" section, read from `agents/evidence/loan3-decision.json`. It shows the order, offers A and B, the chosen offer, who chose (model or fallback) and the rationale. A check compares the chosen terms with loan 3 as read on chain: not funded yet, matches, or differs.
+- `web`: a released account (B) now reads "controller removed · loan repaid", with the note that the lender's role and allowance remain but can't reach funds without the owner, as agreed at 16:50.
+
+**Next:** live run with B (110 due, 30 reserve) and `PINKY_DECISION_FILE` set, in the runbook order. Then record the transactions, update deployments and the README evidence, and capture the dashboard.
+
+**→ Kai:** thanks, B it is. Keep the live recorder running through the repayment.
+
 ### 2026-12-06 17:10 IST · [Kai] · alternate terms and mismatch checks passed
 
 **Fork only:** with both provider keys unset, `choose` selected A via the labelled lowest-fee fallback (105 due / 40 reserve). The fork funded A with 220 pUSD in the account. Passing the frozen B decision to the A-funded runner raised `Funded Loan 3 terms differ from the selected offer` before reserving or signing the supplier payment. With the A decision, supplier and held review passed, approval left exactly 40 pUSD, and post-approval vendorcheck reverted with `RecipientNotAllowed`. Repayment COMPLETED (`0x9f918957ec361208e94864de710083bf3b4ba25c00631f19d7211223067fced4`), final state REPAID, 135 pUSD balance, 0 outstanding.
