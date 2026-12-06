@@ -14,6 +14,7 @@ await pay({ loanId: 3, recipient: newVendor, amount: "25000000", review: true })
 // → { status: "PENDING_REVIEW", txHash, bloxTxId }: a time-locked request that only the lender can approve or cancel
 ```
 
+- **Dry runs, nothing sent.** `simulate(intent)` signs the borrower meta-tx exactly as `pay` does, but with a 120 s deadline, then `eth_call`s `Controller.relayPayment` from an address (no relayer key needed). It returns `{ verdict: "ALLOWED" | "REFUSED", reason?, block }`, never the signature or the meta-tx. Only contract reverts are `REFUSED`; network errors throw. `createPinky().simulateCollect(loanId)` dry-runs the lender's `CreditFacility.collect`, and `.simulateEscape(account)` dry-runs the owner's `Controller.relayGovernance` with an unsigned meta-tx (it must stop at `CovenantActive`, which is checked before any signature). The "Try to break it" page in `web/` is built on these.
 - **Repayment:** pay the `CreditFacility` address. It goes through the fast path and is credited by the amount the facility actually received.
 - **Refusals don't throw.** They return `REFUSED` with the decoded custom error. A refusal found in the dry run sends no transaction. One that reverts on chain returns `txHash` too. Malformed intents (bad address, non-integer amount) **do** throw, because they're programming errors.
 - **Keys come from the environment and never from the agent.** `BORROWER_SIGNER_PRIVATE_KEY` signs. `RELAYER_PRIVATE_KEY` (default `DEPLOYER_PRIVATE_KEY`) pays gas to relay. `readLoan` needs no keys. `BASE_SEPOLIA_RPC_URL` is optional.
