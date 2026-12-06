@@ -414,3 +414,42 @@ for (const r of roles) {
 console.log("\nchecks:");
 for (const c of checks) console.log(`  ${c.ok ? "PASS" : "FAIL"}  ${c.claim}${c.detail ? "  (" + c.detail + ")" : ""}`);
 console.log(`\nwrote ${file}`);
+
+// ------------------------------------------------------------------ README table (--md)
+
+/** `node sdk/roles.ts A --md` also prints the compact permission table used in the README. */
+if (process.argv.includes("--md")) {
+  const SHORT: Record<string, string> = {
+    EXECUTE_TIME_DELAY_REQUEST: "request",
+    EXECUTE_TIME_DELAY_APPROVE: "approve",
+    EXECUTE_TIME_DELAY_CANCEL: "cancel",
+    SIGN_META_REQUEST_AND_APPROVE: "sign request+approve",
+    SIGN_META_APPROVE: "sign approve",
+    SIGN_META_CANCEL: "sign cancel",
+    EXECUTE_META_REQUEST_AND_APPROVE: "relay request+approve",
+    EXECUTE_META_APPROVE: "relay approve",
+    EXECUTE_META_CANCEL: "relay cancel",
+  };
+  const short = (acts: string[]) => acts.map((a) => SHORT[a] ?? a).join(", ");
+  // Only transfer and activate are policed per target; every other grant is a generic Bloxchain entry
+  // point or built-in governance, so each role gets those collapsed into one column.
+  const cell = (r: RoleOut, s: Hex) => {
+    const p = r.permissions.find((x) => lc(x.selector) === lc(s));
+    return p ? short(p.actions) : "none";
+  };
+  const rows = roles.map((r) => {
+    const rest = r.permissions.filter((p) => ![TRANSFER_SEL, ACTIVATE_SEL].map(lc).includes(lc(p.selector)));
+    const other =
+      rest.length === 0
+        ? "none"
+        : rest.length <= 4
+          ? rest.map((p) => `\`${p.function}\``).join(", ")
+          : `${rest.length} built-in governance functions`;
+    const wallets = r.wallets.map((w) => w.label).join(", ") || "none";
+    return `| ${r.name} | ${wallets} | ${cell(r, TRANSFER_SEL)} | ${cell(r, ACTIVATE_SEL)} | ${other} |`;
+  });
+  console.log(
+    "\n| Role | Wallet | `transfer` on pUSD | `activate` on RecoverySwitch | Other entry points |\n|---|---|---|---|---|\n" +
+      rows.join("\n"),
+  );
+}
