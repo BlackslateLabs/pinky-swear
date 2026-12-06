@@ -59,6 +59,15 @@ const roleAddress = (key: string): Address => {
  */
 export const READER: Address = roleAddress('lender')
 
+/**
+ * Once an account's exit is done the lender holds no role on it, so gated reads on that account
+ * come "from" the owner instead (chain.ts picks per account, from the chain: is the lender still a member?).
+ */
+export const OWNER_READER: Address = roleAddress('owner')
+
+/** The creditor role (PINKY_CREDITOR) hash, as recorded in the deployments file. */
+export const CREDITOR_ROLE_HASH = deployments.accessControl.creditorRoleHash as Hex
+
 // ---------------------------------------------------------------- accounts
 
 export type RequestCfg = { loanId: number; txId: number }
