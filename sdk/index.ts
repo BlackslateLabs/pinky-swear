@@ -70,7 +70,19 @@ export type PaymentIntent = {
 
 export type PaymentResult =
   | { status: "COMPLETED"; txHash: string; bloxTxId: number }
-  | { status: "PENDING_REVIEW"; txHash: string; bloxTxId: number }
+  | {
+      status: "PENDING_REVIEW";
+      txHash: string;
+      bloxTxId: number;
+      /**
+       * Additive to INTERFACES v0. The time-locked request exists either way. `true` = the Controller
+       * accepted registerSensitive (monitors/UI can list it); `false` = it did not (reverted, or the
+       * outcome is unconfirmed), so the request is still PENDING on the account but not registered.
+       */
+      registered: boolean;
+      /** Why `registered` is false. */
+      registerError?: string;
+    }
   | { status: "REFUSED"; reason: string; txHash?: string };
 
 export const LOAN_STATES = ["NONE", "ACTIVE", "REPAID", "DEFAULTED", "CLOSED"] as const;
@@ -318,12 +330,20 @@ export function createPinky(opts: PinkyOptions = {}) {
         rec.params.executionParams.toLowerCase() !== params.toLowerCase()) {
       throw new Error(`record ${id} is ${txStatusName(rec.status)}, not our pending transfer`);
     }
-    // Publish it for monitors/UI; the Controller re-reads and validates the stored record.
-    const { request: reg } = await pub.simulateContract({
-      address: controller, abi: REFUSAL_ABI, functionName: "registerSensitive", args: [loanId, id], account: relayer,
-    });
-    await pub.waitForTransactionReceipt({ hash: await wallet(relayer).writeContract(reg) });
-    return { status: "PENDING_REVIEW", txHash, bloxTxId: Number(id) };
+    // Publish it for monitors/UI; the Controller re-reads and validates the stored record. The request
+    // above is already PENDING on the account, so nothing here may lose it: report, don't throw.
+    try {
+      const { request: reg } = await pub.simulateContract({
+        address: controller, abi: REFUSAL_ABI, functionName: "registerSensitive", args: [loanId, id], account: relayer,
+      });
+      const regRc = await pub.waitForTransactionReceipt({ hash: await wallet(relayer).writeContract(reg) });
+      if (regRc.status !== "success") {
+        return { status: "PENDING_REVIEW", txHash, bloxTxId: Number(id), registered: false, registerError: "registerSensitive reverted on chain" };
+      }
+    } catch (err) {
+      return { status: "PENDING_REVIEW", txHash, bloxTxId: Number(id), registered: false, registerError: refusalReason(err) };
+    }
+    return { status: "PENDING_REVIEW", txHash, bloxTxId: Number(id), registered: true };
   }
 
   /** Pay per the intent. Never throws for a refusal: it returns REFUSED with the decoded reason. */
