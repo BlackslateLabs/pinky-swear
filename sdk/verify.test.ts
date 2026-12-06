@@ -126,3 +126,23 @@ test("makeLimiter spaces calls to the rate and does not delay the first", async 
   await wait();
   assert.deepEqual(slept, [100, 100]);
 });
+
+test("B's exit steps (gate3 b14..b20) are judged against B, from our role wallets", () => {
+  const B = lc(deployments.accounts.borrowerB.basicAccount);
+  for (const label of [
+    "gate3.b14-unlock-approve.guardConfigBatchRequestAndApprove",
+    "gate3.b14-unlock-approve.roleConfigBatchRequestAndApprove",
+    "gate3.b15-approve-zero.requestAndApproveExecution",
+    "gate3.b17-remove-creditor.roleConfigBatchRequestAndApprove",
+  ]) {
+    const p = expectedParties(label, known);
+    assert.ok(p.to.includes(B), label);
+    assert.ok(p.from.includes(lc(deployments.roles.setupBroadcaster)), label);
+    assert.equal(expectedOutcome(label, {}).expect, "success", label);
+  }
+  // the optional cancel of B's spare recovery activations is sent by the owner
+  const c = expectedParties("gate3.b19-cancel-recovery.cancelTimeLockExecution", known);
+  assert.deepEqual(c.to, [B]);
+  assert.ok(c.from.includes(lc(deployments.roles.owner)));
+  assert.equal(expectedEvents("gate3.b19-cancel-recovery.cancelTimeLockExecution")[0]?.status, 4);
+});

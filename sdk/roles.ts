@@ -6,6 +6,9 @@
  *
  * Chain reads only; it never sends a transaction and needs no keys. Gated getters on the account
  * need a role holder as the `from` address, so every read is made as the lender (PINKY_CREDITOR).
+ * Account B has a third profile, "fully released" (deployments accounts.borrowerB.exit.status "done"):
+ * the lender has left the creditor role and the allowance to the facility is 0. Once the lender holds
+ * no role it cannot be the reader, so B is then read as the owner. A is always read as the lender.
  *
  * Block pinning: the @bloxchain/sdk read methods (RuntimeRBAC / GuardController / SecureOwnable /
  * BaseStateMachine) take no block argument, but they all go through `client.readContract`. We hand
@@ -88,6 +91,22 @@ const ERC20_ABI = [
     outputs: [{ type: "uint256" }],
   },
 ] as const;
+
+const HAS_ROLE_ABI = [
+  {
+    type: "function",
+    name: "hasRole",
+    stateMutability: "view",
+    inputs: [{ name: "roleHash", type: "bytes32" }, { name: "wallet", type: "address" }],
+    outputs: [{ type: "bool" }],
+  },
+] as const;
+
+/** Which expectations apply to B: today's (exit pending) or "fully released" (exit done). */
+export function bExitDone(): boolean {
+  const exit = (deployments.accounts.borrowerB as { exit?: { status?: string } }).exit;
+  return exit?.status === "done";
+}
 
 // ------------------------------------------------------------------ helpers
 
@@ -175,12 +194,31 @@ export async function readRoles(which: "A" | "B", opts: RolesOptions = {}) {
   // viem's OP-stack chain typing and the SDK's PublicClient differ only in type parameters
   const pinned = pinClient(base as unknown as PublicClient, block.number) as unknown as BloxPublicClient;
 
-  // SDK wrappers, all reading as the lender at the pinned block. SecureOwnable is the public-facing
+  // Who reads. The lender, while it holds PINKY_CREDITOR (A always; B until its exit). hasRole is ungated, and it
+  // reverts once the role itself was removed: that is "not a member", an RPC failure is not.
+  let lenderIsMember = true;
+  if (which === "B") {
+    try {
+      lenderIsMember = (await pinned.readContract({
+        address: account,
+        abi: HAS_ROLE_ABI,
+        functionName: "hasRole",
+        args: [CREDITOR_ROLE, lender],
+      })) as boolean;
+    } catch (e) {
+      if (!/revert|ResourceNotFound/i.test(String(e))) throw e;
+      lenderIsMember = false;
+    }
+  }
+  const released = which === "B" && bExitDone(); // the expectations to apply
+  const reader = lenderIsMember ? lender : getAddress(deployments.roles.owner);
+
+  // SDK wrappers, all reading as `reader` at the pinned block. SecureOwnable is the public-facing
   // governance surface (owner, recovery, broadcasters, time lock); RuntimeRBAC the role surface;
   // GuardController the guard / whitelist surface; BaseStateMachine the shared getters.
-  const secure = new SecureOwnable(pinned, undefined, account, baseSepolia, lender);
-  const rbac = new RuntimeRBAC(pinned, undefined, account, baseSepolia, lender);
-  const guard = new GuardController(pinned, undefined, account, baseSepolia, lender);
+  const secure = new SecureOwnable(pinned, undefined, account, baseSepolia, reader);
+  const rbac = new RuntimeRBAC(pinned, undefined, account, baseSepolia, reader);
+  const guard = new GuardController(pinned, undefined, account, baseSepolia, reader);
 
   // labels for addresses we know
   const labels = new Map<string, string>();
@@ -329,12 +367,21 @@ export async function readRoles(which: "A" | "B", opts: RolesOptions = {}) {
     operatorWallets.join(","),
   );
   const creditorWallets = walletsOf(CREDITOR_ROLE);
-  check(
-    "creditor-member",
-    "PINKY_CREDITOR has exactly one wallet: the lender",
-    creditorWallets.length === 1 && creditorWallets[0] === lc(lender),
-    creditorWallets.join(","),
-  );
+  if (released) {
+    check(
+      "creditor-member",
+      "fully released: the lender holds no role on B (PINKY_CREDITOR removed, no wallet left in it)",
+      !roleOf(CREDITOR_ROLE) && !lenderIsMember && !roles.some((r) => r.wallets.some((w) => lc(w.address) === lc(lender))),
+      roleOf(CREDITOR_ROLE) ? `role still exists with ${creditorWallets.join(",") || "no wallets"}` : "role removed",
+    );
+  } else {
+    check(
+      "creditor-member",
+      "PINKY_CREDITOR has exactly one wallet: the lender",
+      creditorWallets.length === 1 && creditorWallets[0] === lc(lender),
+      creditorWallets.join(","),
+    );
+  }
 
   // every grant on the policed selectors stays inside what Controller._checkRoleUnion allows
   let forbidden = "";
@@ -359,10 +406,17 @@ export async function readRoles(which: "A" | "B", opts: RolesOptions = {}) {
   check("op-request", "operator can request a time-locked transfer", has(OPERATOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_REQUEST));
   check("op-no-approve", "operator cannot approve or cancel a time-locked transfer", !has(OPERATOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_APPROVE) && !has(OPERATOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_CANCEL));
   check("bc-relay", "broadcaster role can relay transfer meta-transactions", has(BROADCASTER_ROLE, TRANSFER_SEL, A.EXECUTE_META_REQUEST_AND_APPROVE) && has(BROADCASTER_ROLE, TRANSFER_SEL, A.EXECUTE_META_APPROVE));
-  check("cr-approve", "creditor can sign meta-approvals of a transfer", has(CREDITOR_ROLE, TRANSFER_SEL, A.SIGN_META_APPROVE));
-  check("cr-cancel", "creditor can cancel a time-locked transfer", has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_CANCEL));
-  check("cr-activate", "creditor can request and approve activate(loanId)", has(CREDITOR_ROLE, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_REQUEST) && has(CREDITOR_ROLE, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_APPROVE));
-  check("cr-no-start", "creditor cannot start a payment (no request or sign-request grant on transfer)", !has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_REQUEST) && !has(CREDITOR_ROLE, TRANSFER_SEL, A.SIGN_META_REQUEST_AND_APPROVE) && !has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_META_REQUEST_AND_APPROVE));
+  if (released) {
+    // the creditor's grants went with the role: nobody may touch a held payment or a recovery activation
+    const holders = (sel: Hex) => roles.filter((r) => perm(r.hash, sel)).map((r) => r.name);
+    check("cr-no-grants", "no role (so not the lender either) can sign approvals of, or cancel, a time-locked transfer other than the broadcaster relay", !roles.some((r) => r.hash !== BROADCASTER_ROLE && (has(r.hash, TRANSFER_SEL, A.SIGN_META_APPROVE) || has(r.hash, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_CANCEL))), holders(TRANSFER_SEL).join(", "));
+    check("cr-activate", "nobody holds a grant on activate(loanId): the queued recovery activations cannot be approved or requested", holders(ACTIVATE_SEL).length === 0, holders(ACTIVATE_SEL).join(", ") || "none");
+  } else {
+    check("cr-approve", "creditor can sign meta-approvals of a transfer", has(CREDITOR_ROLE, TRANSFER_SEL, A.SIGN_META_APPROVE));
+    check("cr-cancel", "creditor can cancel a time-locked transfer", has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_CANCEL));
+    check("cr-activate", "creditor can request and approve activate(loanId)", has(CREDITOR_ROLE, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_REQUEST) && has(CREDITOR_ROLE, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_APPROVE));
+    check("cr-no-start", "creditor cannot start a payment (no request or sign-request grant on transfer)", !has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_REQUEST) && !has(CREDITOR_ROLE, TRANSFER_SEL, A.SIGN_META_REQUEST_AND_APPROVE) && !has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_META_REQUEST_AND_APPROVE));
+  }
   check("owner-no-transfer", "owner holds no grant on transfer or activate", bm(OWNER_ROLE, TRANSFER_SEL) === 0 && bm(OWNER_ROLE, ACTIVATE_SEL) === 0);
   check("recovery-no-payment", "the recovery wallet holds no grant on transfer or activate", bm(RECOVERY_ROLE, TRANSFER_SEL) === 0 && bm(RECOVERY_ROLE, ACTIVATE_SEL) === 0);
   check("cr-no-cancel-activate", "nobody can cancel the activate request", !roles.some((r) => has(r.hash, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_CANCEL) || has(r.hash, ACTIVATE_SEL, A.SIGN_META_CANCEL) || has(r.hash, ACTIVATE_SEL, A.EXECUTE_META_CANCEL)));
@@ -373,16 +427,22 @@ export async function readRoles(which: "A" | "B", opts: RolesOptions = {}) {
   check("wl-transfer", "transfer is whitelisted to the pUSD token only", wl(TRANSFER_SEL).length === 1 && wl(TRANSFER_SEL)[0] === lc(token), wl(TRANSFER_SEL).join(","));
   check("wl-activate", "activate is whitelisted to the RecoverySwitch only", wl(ACTIVATE_SEL).length === 1 && wl(ACTIVATE_SEL)[0] === lc(recoverySwitch), wl(ACTIVATE_SEL).join(","));
   check("wl-approve", "approve has no whitelisted target", wl(APPROVE_SEL).length === 0, wl(APPROVE_SEL).join(",") || "none");
-  check("allowance", "the account approved the facility for max pUSD", allowance === MAX, allowance.toString());
+  if (released) check("allowance", "fully released: the account's pUSD allowance to the facility is 0", allowance === 0n, allowance.toString());
+  else check("allowance", "the account approved the facility for max pUSD", allowance === MAX, allowance.toString());
   // Pending requests are either the queued recovery activations (target = RecoverySwitch, activate(uint256))
   // or a governance request on the account itself (e.g. an owner escape attempt). None may be a payment.
   const isRecovery = (p: (typeof pending)[number]) => lc(p.target.address) === lc(recoverySwitch) && lc(p.selector) === lc(ACTIVATE_SEL);
   const isGovernance = (p: (typeof pending)[number]) => lc(p.target.address) === lc(account) && !isRecovery(p);
-  check("pending-recovery", "the queued recovery activations are pending on the RecoverySwitch", pending.some(isRecovery), pending.filter(isRecovery).map((p) => "tx " + p.txId).join(", ") || "none");
+  if (released) {
+    // approving needs a grant on activate (nobody holds one) so any still-queued activation is inert; cancelling them is optional
+    check("pending-recovery", "any still-queued recovery activation on B is inert (nobody holds a grant to approve it)", true, pending.filter(isRecovery).map((p) => "tx " + p.txId).join(", ") || "none queued");
+  } else {
+    check("pending-recovery", "the queued recovery activations are pending on the RecoverySwitch", pending.some(isRecovery), pending.filter(isRecovery).map((p) => "tx " + p.txId).join(", ") || "none");
+  }
   check("pending-no-payment", "no pending request is a payment or an approval", pending.every((p) => isRecovery(p) || isGovernance(p)), pending.filter(isGovernance).map((p) => `tx ${p.txId} ${p.function} by ${p.requester.label}`).join("; ") || "no other pending");
   const out = {
     generatedBy: "node sdk/roles.ts " + which,
-    note: "Read from the live chain with eth_call at one pinned block, as the lender (role-gated getters). No transactions were sent.",
+    note: `Read from the live chain with eth_call at one pinned block, as the ${lenderIsMember ? "lender" : "owner (the lender holds no role on this account)"} (role-gated getters). No transactions were sent.`,
     chainId: baseSepolia.id,
     rpc: "https://sepolia.base.org",
     block: {
@@ -392,7 +452,7 @@ export async function readRoles(which: "A" | "B", opts: RolesOptions = {}) {
       timestampUTC: new Date(Number(block.timestamp) * 1000).toISOString(),
     },
     account: { name: `Account ${which}`, address: account, loanId: acctInfo.loanId },
-    readAs: who(lender),
+    readAs: who(reader),
     governance: {
       owner: who(owner),
       recovery: who(recovery),

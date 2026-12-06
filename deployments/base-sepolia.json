@@ -100,7 +100,10 @@
       ],
       "checkOriginationReady": "passes (5 Dec 20:43 IST, due = recovery release + 1h, signer = roles.borrowerSigner)",
       "earliestOriginationIST": "5/12/2026, 6:17:36 pm IST",
-      "note": "Released after loan 2 was repaid (5 Dec 21:54 IST): the controller is no longer B's broadcaster. Re-adopt before any new loan on B."
+      "note": "Released after loan 2 was repaid (5 Dec 21:54 IST): the controller is no longer B's broadcaster. Re-adopt before any new loan on B.",
+      "exit": {
+        "status": "pending"
+      }
     }
   },
   "accessControl": {
