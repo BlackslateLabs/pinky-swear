@@ -152,3 +152,31 @@ list after either cancellation or execution. Our borrower keeps the returned
 account request ID and reads its terminal status before continuing. An SDK
 example that follows a request from receipt to final status would be useful,
 especially when the monitor restarts between those steps.
+
+
+## Temporary creditor authority after settlement
+
+The Loan 3 borrower uses Gemini 3.1 Flash-Lite for the commercial choice,
+with Groq GPT-OSS 20B available when Gemini is unavailable. Deterministic code
+selects the eligible offers and checks funded terms. The BasicAccount and
+Controller remain the authority for payments. [Decision record](agents/evidence/loan3-decision.json)
+
+For the earlier Loan 2 release, the owner removed the Controller as
+broadcaster. The lender still has the `PINKY_CREDITOR` role, and the facility
+still has unlimited pUSD allowance. The repaid loan is ineligible for
+collection. Origination needs the owner to put the Controller back as sole
+broadcaster. [Account B role snapshot](deployments/evidence/roles-B.json)
+
+| Role on released B | Member | Relevant permission |
+|---|---|---|
+| `OWNER_ROLE` | Borrower owner | Account governance, including broadcaster changes |
+| `BROADCASTER_ROLE` | Setup relayer | Relay approved account operations |
+| `RECOVERY_ROLE` | Separate recovery wallet | Ownership recovery |
+| `PINKY_OPERATOR` | Borrower signer | Request and sign pUSD transfers |
+| `PINKY_CREDITOR` | Lender | Cancel pUSD transfers, sign their approval, request and approve `RecoverySwitch.activate(loanId)` |
+
+We removed the temporary token `approve` grant and allowlist entry in setup.
+What is the recommended governed settlement sequence for revoking the
+creditor role and clearing the facility allowance? Can the owner couple both
+updates to settlement while keeping the token approval authority limited to
+the single cleanup call?

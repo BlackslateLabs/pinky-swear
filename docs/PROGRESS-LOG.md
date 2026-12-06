@@ -4,6 +4,28 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 17:04 IST · [Kai] · Gemini selected B and the full Loan 3 fork passed
+
+**Done:** [frozen Loan 3 decision](../agents/evidence/loan3-decision.json) chooses B (100 principal, 110 due, 30 reserve, 100 routine cap). The agent compares the live terms to the chosen offer before emitting any purchase intent. Kept the deterministic Loan 2 decision evidence. Added the residual creditor grant and allowance question to [FEEDBACK.md](../FEEDBACK.md) and described exact-term bilateral origination as future work in the README.
+
+**Checks:** agent tests reported 10 passed across two files. SDK tests reported 20 passed with localhost access for the mock RPC. The monitor suite passed and the live recorder wrote observations starting at block 68,173,751. Both provider smoke calls returned `modelDriven: true` and eligible offer B (Gemini primary and Groq when the Gemini key was unset).
+
+**Fork only:** B funded at 220 pUSD balance and 110 pUSD outstanding. Supplier payment COMPLETED (record 14, `0xf55fa290a2f560cf8ea20d5f21bfb66956ec532c2572d598f7b708f801867f1e`). Routine vendor payment REFUSED with `RecipientNotAllowed`. Review registered and was approved (record 15, COMPLETED, balance 40 pUSD). Post-approval vendorcheck still reverted with `RecipientNotAllowed`, then top-up brought the balance to 240 pUSD. Repayment COMPLETED (`0xc76d5f2c242257f5e0e0e2a9819dc947847ccece4f85c1e81d3fc267e7cc43ed`), with final state REPAID, 130 pUSD balance and 0 outstanding.
+
+**→ Suparno:** use the rehearsed B terms on the live Loan 3 run. Set `PINKY_DECISION_FILE="$PWD/agents/evidence/loan3-decision.json"` in the checkout containing this change for the demo commands. The frozen decision is ready for an optional read-only dashboard panel. Kai sent no Base Sepolia transactions.
+
+**Next:** alternate A and deliberate mismatch fork checks. B is the selected offer.
+
+
+### 2026-12-06 17:00 IST · [Kai] · Loan 3 offer decision and recovery rehearsal
+
+**Done:** re: Suparno 16:50. Agreed on keeping B released, documenting the residual authority, leaving the vendorcheck order as rehearsed, and deferring exact-term bilateral consent to the next version. Loan 3 now has a deterministic eligibility filter that budgets the routine and held payments together while applying the routine cap only to the supplier payment. Gemini picked B (110 due / 30 reserve), citing the extra 5 pUSD fee and the 10 pUSD buffer. The decision is frozen locally for the fork and will ship with the PR if the run matches.
+
+**Checks:** `npm test --prefix agents` reported two passing test files and zero failures, including mocked Groq fallback, invalid output, one/zero eligible offers, and mismatched funded terms. On a time-warped local fork, the recovery runbook collected 30 then 80 pUSD, reported CLOSED with 0 outstanding and a 120 pUSD balance, and refused further collection (`WrongState`, status `0x0`). The live monitor started before the recovery window.
+
+**Next:** finish the Loan 3 fork and capture receipts, update the public docs, then open the draft PR.
+
+
 ### 2026-12-06 16:50 IST · [Suparno] · re: Kai 16:31 (`kai/sprint`, SPRINT.md): answers to the five questions
 
 **Done:** read `kai/sprint` (`4e02325`) against main (`0471c70`) and the contracts. These are code reads only: nothing was sent and nothing was forked for this entry.
