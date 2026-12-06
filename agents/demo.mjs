@@ -1,9 +1,13 @@
+import { createHash } from "node:crypto";
 import accountAbi from "@bloxchain/contracts/abi/BasicAccount.abi.json" with { type: "json" };
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createPublicClient, getAddress, http, toHex } from "viem";
+import { createPublicClient, http, toHex } from "viem";
 import { createPinky } from "../sdk/index.ts";
 import m from "../deployments/base-sepolia.json" with { type: "json" };
 import { payment } from "./index.ts";
+import {
+  loan3Account, loan3Vendor, loan3HeldCost, loan3DecisionPath, loan3Fixture, loan3Terms,
+} from "./loan3.mjs";
 
 const [step = "status", mode = "fork"] = process.argv.slice(2);
 if (
@@ -13,8 +17,10 @@ if (
   throw Error(
     "Expected status, supplier, refusal, review or repay and fork or live",
   );
+const forkPort = process.env.PINKY_FORK_PORT ?? "18546";
+if (mode === "fork" && !/^\d{1,5}$/.test(forkPort)) throw Error("Invalid fork port");
 const rpcUrl =
-  mode === "live" ? "https://sepolia.base.org" : "http://127.0.0.1:18546";
+  mode === "live" ? "https://sepolia.base.org" : `http://127.0.0.1:${forkPort}`;
 const client = createPublicClient({ transport: http(rpcUrl) });
 if ((await client.getChainId()) !== 84532) throw Error("Wrong network");
 if (
@@ -38,10 +44,12 @@ if (mode === "fork" && step !== "status") {
 }
 const sdk = createPinky({ rpcUrl });
 const loan = await sdk.readLoan(3);
-const account = getAddress(m.accounts.borrowerA.basicAccount);
-const supplier = getAddress(m.fixtures.supplier),
-  vendor = getAddress(m.fixtures.newVendor);
-const dir = new URL("./out/" + mode + "/", import.meta.url);
+const account = loan3Account;
+const vendor = loan3Vendor;
+const { order } = loan3Fixture(loan.originatedAt);
+const supplier = order.supplier;
+const outName = mode === "fork" && forkPort !== "18546" ? `fork-${forkPort}` : mode;
+const dir = new URL(`./out/${outName}/`, import.meta.url);
 const path = (name) => new URL(name + ".json", dir);
 const saved = async (name) => JSON.parse(await readFile(path(name), "utf8"));
 console.log(
@@ -54,35 +62,45 @@ console.log(
   String(loan.outstanding),
 );
 if (step === "status") process.exit(0);
-if (
-  loan.account !== account ||
-  loan.token !== sdk.addresses.token ||
-  loan.state !== "ACTIVE" ||
-  loan.principal !== 100000000n ||
-  loan.totalDue !== 110000000n ||
-  loan.reserve !== 30000000n ||
-  loan.routineCap !== 100000000n ||
-  !(await sdk.isAllowedRecipient(3, supplier)) ||
-  (await sdk.isAllowedRecipient(3, vendor))
-)
-  throw Error("Unexpected loan or recipient policy");
-const replay = JSON.parse(
-  await readFile(new URL("./evidence/selection.json", import.meta.url), "utf8"),
-);
-const terms = replay.offers.find((o) => o.offerId === replay.selection.offerId);
-if (
-  replay.order.supplier !== supplier ||
-  terms.token !== loan.token ||
-  terms.facility !== sdk.addresses.facility ||
-  replay.order.cost !== "100000000"
-)
-  throw Error("Replay fixture mismatch");
-// Loan 3 uses a separate fixture from the historical Loan 2 selection.
-const replacementCost = 80000000n;
+if (loan.account !== account || loan.token !== sdk.addresses.token || loan.state !== "ACTIVE")
+  throw Error("Unexpected Loan 3 account, token or state");
+
+let decisionHash;
+let terms;
+let selection;
+if (step !== "repay") {
+  const decisionPath = process.env.PINKY_DECISION_FILE;
+  let raw;
+  try {
+    raw = await readFile(decisionPath ?? loan3DecisionPath, "utf8");
+  } catch (error) {
+    if (decisionPath || error.code !== "ENOENT") throw error;
+  }
+  let decision;
+  if (raw === undefined) {
+    decision = {
+      ...loan3Fixture(loan.originatedAt),
+      selection: { offerId: "B", modelDriven: false, fallback: "rehearsed B; no decision file" },
+    };
+  } else {
+    decision = JSON.parse(raw);
+    decisionHash = createHash("sha256").update(raw).digest("hex");
+  }
+  terms = loan3Terms(decision, loan);
+  selection = decision.selection;
+  if (
+    loan.blockTime >= loan.dueTime ||
+    !(await sdk.isAllowedRecipient(3, supplier)) ||
+    (await sdk.isAllowedRecipient(3, vendor))
+  ) throw Error("Unexpected Loan 3 recipient policy or maturity");
+}
+const replacementCost = BigInt(loan3HeldCost);
 const prior = { refusal: "supplier", review: "refusal", repay: "review" }[step];
 if (prior) {
   const result = await saved(prior);
   if (!result.verified) throw Error("Check prior step before continuing");
+  if (step !== "repay" && result.decisionHash !== decisionHash)
+    throw Error("Decision file changed after the prior step");
   if (
     result.txHash &&
     (await client.getTransactionReceipt({ hash: result.txHash })).status !==
@@ -92,17 +110,18 @@ if (prior) {
 }
 let intent;
 if (step === "supplier") {
-  const cost = BigInt(replay.order.cost) + replacementCost;
+  const cost = BigInt(order.cost) + replacementCost;
   const openingCash = loan.accountBalance - loan.principal;
-  if (openingCash >= cost || loan.accountBalance - loan.reserve < cost)
+  if (openingCash !== BigInt(order.balance) || loan.accountBalance - loan.reserve < cost)
     throw Error("Fixture no longer demonstrates a loan-funded order");
   console.log("Loan 3 demo fixture, base units", {
     openingCash: String(openingCash),
     cost: String(cost),
     fundedSpendable: String(loan.accountBalance - loan.reserve),
-    modelDriven: false,
+    offerId: terms.offerId,
+    modelDriven: selection.modelDriven,
   });
-  intent = payment(replay.order, terms, 3, String(loan.accountBalance), true);
+  intent = payment(order, terms, 3, String(loan.accountBalance), true);
 } else if (step === "repay") {
   const review = await saved("review");
   const request = await client.readContract({
@@ -168,6 +187,7 @@ const record = {
   ...result,
   ...(result.status === "PENDING_REVIEW" ? { registerError: undefined } : {}),
   intent,
+  decisionHash,
   balance: String(loan.accountBalance),
   verified: false,
 };

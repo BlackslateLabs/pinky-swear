@@ -21,7 +21,7 @@ An AI agent running a business often needs cash *before* its customer pays. No s
 - On default, the lender can recover **at most what is owed**. Nobody gets an unchecked key.
 - Repay, and the rules come off.
 
-The AI chooses commercial actions (which order to take, which offer to accept). Contracts and deterministic code decide everything that touches money.
+The borrower agent compares feasible financing offers. Gemini selected Offer B for the Loan 3 fixture, paying 5 pUSD more for 10 pUSD of headroom above the reserve after both purchases. Deterministic checks validate eligibility and funded terms. The Controller and BasicAccount govern every payment. See the [frozen decision](agents/evidence/loan3-decision.json) and [runbook](agents/README.md).
 
 Everything below runs on **Base Sepolia** (chain 84532), on official `BasicFactory` clones from the Bloxchain catalog `createx-v1.1.0`. The money is **pUSD, a test token with no value**. The "customer payments" are self-minted fixtures, not revenue.
 
@@ -240,7 +240,7 @@ Each claim below links to the code that enforces it, the test that exercises it 
 - The SDK signs with `@bloxchain/sdk`'s `MetaTransactionSigner` ([index.ts:369-370](https://github.com/BlackslateLabs/pinky-swear/blob/033d2df911eaa34e7a094abb948c061211c9d9bf/sdk/index.ts#L369-L370)) and relays through the Controller.
 - After relaying, it confirms the account's own record COMPLETED: `assertInnerSuccess` and `txIdFromReceipt` ([index.ts:391-392](https://github.com/BlackslateLabs/pinky-swear/blob/033d2df911eaa34e7a094abb948c061211c9d9bf/sdk/index.ts#L391-L392)).
 - Only a contract revert is reported as a refusal ([isContractRevert](https://github.com/BlackslateLabs/pinky-swear/blob/033d2df911eaa34e7a094abb948c061211c9d9bf/sdk/index.ts#L212)). A transport error throws "outcome unknown".
-- The agent's choice is deterministic and labelled `modelDriven: false` ([index.ts:115](https://github.com/BlackslateLabs/pinky-swear/blob/033d2df911eaa34e7a094abb948c061211c9d9bf/agents/index.ts#L115)).
+- Loan 3 uses Gemini 3.1 Flash-Lite to choose between eligible offers, with Groq GPT-OSS 20B available if Gemini is unavailable. The model gets fixture amounts and returns an offer ID and a rationale. The runner reads funded terms before it can emit a purchase intent. The historical Loan 2 replay and lowest-fee fallback report `modelDriven: false`. [Selection code](agents/offer-model.mjs) · [Loan 3 decision](agents/evidence/loan3-decision.json) · [Loan 2 replay](agents/evidence/selection.json)
 
 **How the evidence was produced:**
 - Every on-chain refusal was first confirmed by `eth_call` with the expected error name, then sent as a real transaction ([gate3.sh refuse()](https://github.com/BlackslateLabs/pinky-swear/blob/033d2df911eaa34e7a094abb948c061211c9d9bf/contracts/script/gate3.sh#L97-L116)).
@@ -258,7 +258,7 @@ Each claim below links to the code that enforces it, the test that exercises it 
 What this demo does not claim:
 
 - **Keys are team-held test wallets.** The owner, lender, borrower signer, recovery address and relayers are our own Base Sepolia wallets, and both accounts share them. Nothing here is custody-grade or independent of us.
-- **The lender sets the loan terms; the borrower does not sign them.** `CreditFacility.originate` is lender-only. It checks that the account is configured as agreed (Controller as sole broadcaster, signer, recovery request, allowance), but the amount due, reserve, cap and suppliers come from the lender's call. The account's allowance to the facility is unlimited. So "at most the outstanding debt" means at most the debt the lender recorded. A next version would have the borrower's account commit to the exact terms, and the Controller fund only against that commitment.
+- **The lender sets the loan terms; the borrower does not sign them.** `CreditFacility.originate` is lender-only. It checks that the account is configured as agreed (Controller as sole broadcaster, signer, recovery request, allowance), but the amount due, reserve, cap and suppliers come from the lender's call. The account's allowance to the facility is unlimited. So "at most the outstanding debt" means at most the debt the lender recorded. In a next version, the borrower would request exact terms through its BasicAccount and the creditor would approve that calldata. Funding would consume a single-use commitment binding chain, facility, account, token, lender, principal, debt due, reserve, cap, supplier policy, maturity, nonce and expiry. The current recovery switch is keyed only by account and loan ID.
 - **Default is objective, but nobody is paid to trigger it.** `markOverdue` and `markEscape` are permissionless, and there is no on-chain keeper. Our monitor reports each loan's state and due time and flags pending escape requests, but it is read-only and sends no transactions. Someone has to make the call.
 - **The Controller does not check `dueTime`.** After the due date, routine payments still go through until someone calls `markOverdue`. From then on the loan is `DEFAULTED` and routine payments are refused.
 - **The routine cap is per payment, not cumulative.** Several payments at or under the cap, each to an approved supplier, can still spend the account down to the cash reserve.

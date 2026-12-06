@@ -1,0 +1,54 @@
+{
+  "chainId": 84532,
+  "loanId": 3,
+  "account": "0x6ed239A73eb39b294Fc3f1d4CE40E26945538F36",
+  "heldRecipient": "0x5eA7e2bCba32A83950a56Df93BAfFE613e736320",
+  "heldCost": "80000000",
+  "dueTime": 1796625000,
+  "decisionTime": 1796556587,
+  "order": {
+    "balance": "120000000",
+    "cost": "100000000",
+    "revenue": "200000000",
+    "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
+    "token": "0xf4c3064B16294b8783623406EF8e35b6A9257488"
+  },
+  "offers": [
+    {
+      "facility": "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+      "token": "0xf4c3064B16294b8783623406EF8e35b6A9257488",
+      "allowedRecipients": [
+        "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f"
+      ],
+      "routineCap": "100000000",
+      "termSec": 68413,
+      "expiresAt": 1796625000,
+      "offerId": "A",
+      "totalDue": "105000000",
+      "reserve": "40000000",
+      "principal": "100000000"
+    },
+    {
+      "facility": "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+      "token": "0xf4c3064B16294b8783623406EF8e35b6A9257488",
+      "allowedRecipients": [
+        "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f"
+      ],
+      "routineCap": "100000000",
+      "termSec": 68413,
+      "expiresAt": 1796625000,
+      "offerId": "B",
+      "totalDue": "110000000",
+      "reserve": "30000000",
+      "principal": "100000000"
+    }
+  ],
+  "selection": {
+    "offerId": "B",
+    "rationale": "Option B is preferred because the extra 5 pUSD fee is offset by maintaining a 10 pUSD liquidity buffer after all obligations, whereas Option A leaves no cash margin above the reserve.",
+    "modelDriven": true,
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-lite",
+    "attempts": []
+  }
+}

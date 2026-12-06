@@ -78,9 +78,35 @@ export function select(
   order: Order,
   offers: Offer[],
   now: number,
+  heldCost = "0",
 ): Selection | null {
+  const evaluated = evaluate(order, offers, now, heldCost);
+  const best = evaluated
+    .filter((x) => x.ok)
+    .sort((a, b) => Number(a.fee - b.fee))[0];
+  if (!best) return null;
+  return {
+    offerId: best.o.offerId,
+    modelDriven: false,
+    rationale:
+      "Supplier needs " +
+      order.cost +
+      " base units. " +
+      evaluated.map((x) => x.detail).join(". ") +
+      ". Lowest feasible fee is " +
+      best.fee +
+      ".",
+  };
+}
+
+export function eligibleOffers(order: Order, offers: Offer[], now: number, heldCost = "0") {
+  return evaluate(order, offers, now, heldCost).filter((x) => x.ok).map((x) => x.o);
+}
+
+function evaluate(order: Order, offers: Offer[], now: number, heldCost: string) {
   const cost = units(order.cost);
-  const evaluated = offers.map((o) => {
+  const totalCost = cost + units(heldCost);
+  return offers.map((o) => {
     const available =
       units(order.balance) + units(o.principal) - units(o.reserve);
     const fee = units(o.totalDue) - units(o.principal);
@@ -91,7 +117,7 @@ export function select(
       o.termSec > 0 &&
       o.token === order.token &&
       o.allowedRecipients.includes(order.supplier) &&
-      cost <= available &&
+      totalCost <= available &&
       cost <= units(o.routineCap) &&
       units(order.revenue) >= units(o.totalDue);
     return {
@@ -106,22 +132,6 @@ export function select(
         (ok ? "eligible" : "ineligible"),
     };
   });
-  const best = evaluated
-    .filter((x) => x.ok)
-    .sort((a, b) => Number(a.fee - b.fee))[0];
-  if (!best) return null;
-  return {
-    offerId: best.o.offerId,
-    modelDriven: false,
-    rationale:
-      "Supplier needs " +
-      cost +
-      " base units. " +
-      evaluated.map((x) => x.detail).join(". ") +
-      ". Lowest feasible fee is " +
-      best.fee +
-      ".",
-  };
 }
 
 // Supply the actual funded terms and current account balance from the SDK.
