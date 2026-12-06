@@ -53,7 +53,9 @@ Loan IDs are tied to the time-locked recovery requests that were queued live. Se
 
 ### Reading the Bloxchain account
 
-Most account getters (`getTransaction`, `getPendingTransactions`, `getTimeLockPeriodSec`, …) **revert unless the caller holds a role** on that account. Make the read call with `from` set to the **lender address**. It holds the `PINKY_CREDITOR` role permanently, unlike the setup broadcaster, which loses its role when the controller is adopted.
+Only some account getters are role-gated. In `contracts/core/base/BaseStateMachine.sol` (commit `a7fd898`) these call `_validateAnyRole()` and **revert unless the caller holds a role** on that account: `getTransaction`, `getTransactionHistory`, `getPendingTransactions`, `getRole`, `getWalletRoles`, `getAuthorizedWallets`, `getSignerNonce`, `getHooks`, `getFunctionSchema`, `getActiveRolePermissions`, `getSupportedOperationTypes`, `getSupportedRoles`, `getSupportedFunctions` and `getFunctionWhitelistTargets`. Plain reads such as `owner`, `getBroadcasters`, `getRecovery`, `hasRole`, `getTimeLockPeriodSec` and `initialized` are open to anyone.
+
+For the gated ones, make the read call with `from` set to the **lender address**. It holds the `PINKY_CREDITOR` role permanently, unlike the setup broadcaster, which loses its role when the controller is adopted. The `@bloxchain/sdk` account classes take a `readAs` address (constructor argument, or per call) and send it as `from` on every read; `sdk/index.ts` passes the lender.
 
 Bloxchain `TxStatus`: `0 UNDEFINED, 1 PENDING, 2 EXECUTING, 3 PROCESSING_PAYMENT, 4 CANCELLED, 5 COMPLETED, 6 FAILED`.
 
@@ -99,9 +101,16 @@ type PaymentIntent = {
 // sdk -> agent. Mirrors on-chain truth, not optimism.
 type PaymentResult =
   | { status: "COMPLETED"; txHash: string; bloxTxId: number }
-  | { status: "PENDING_REVIEW"; txHash: string; bloxTxId: number }        // sensitive payment awaiting the lender
+  | { status: "PENDING_REVIEW"; txHash: string; bloxTxId: number;        // sensitive payment awaiting the lender
+      registered: boolean; registerError?: string }                        // added 6 Dec, additive: did registerSensitive land?
   | { status: "REFUSED"; reason: string; txHash?: string };                  // controller or account refused
 ```
+
+`registered` (added 6 Dec, additive) reports the follow-up `registerSensitive` call on the Controller. The time-locked request already exists and is PENDING on the account before that call is made, so if it reverts or its outcome cannot be confirmed, `pay` still returns `PENDING_REVIEW` with `registered: false` and the reason in `registerError`. A request that is not registered is still real and still cancellable by the lender; monitors should reconcile against the account's pending list, not only against `SensitiveRequested`.
+
+`pay` returns `REFUSED` only when a contract reverted (the Controller or the account). If the RPC or network fails, `pay` **throws** an `Error` whose message says the outcome is unknown and that it is not a refusal; callers must not map that to "the rules said no".
+
+`readLoan(loanId)` returns the loan fields above plus the derived `accountBalance` and `spendable`. Every read behind one `readLoan` call is made at a single block, reported as the additive fields `block` (bigint) and `blockTime` (unix seconds, that block's timestamp).
 
 Implemented by `sdk/` (`import { pay, readLoan } from "../sdk/index.ts"`); see `sdk/README.md`.
 
