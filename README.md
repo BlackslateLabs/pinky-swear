@@ -197,7 +197,7 @@ Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example));
 
 **Tests:**
 - Contracts: the fork suite runs against the live accounts on a Base Sepolia fork with warped time, so it's **fork evidence, not live**. Last run: `30 tests passed, 0 failed` ([preflight](deployments/evidence/gate2-preflight.md)).
-- `sdk/`: 20 unit tests, plus `fork-check.ts` for every payment result on a fork and `verify.ts` (keyless check of the live chain).
+- `sdk/`: 37 unit tests, plus `fork-check.ts` for every payment result on a fork, `verify.ts` (keyless check of the live chain) and `verify-account.ts` (check any account against a profile).
 - `agents/` + `monitor/`: 9 tests. `web/`: 11 (the sandbox API).
 
 ## Check it yourself
@@ -217,6 +217,16 @@ It exits non-zero if any line fails, and `--json` prints the same report as JSON
 ```
 152 passed, 0 failed
 ```
+
+### Check any account
+
+`sdk/verify-account.ts` is the same idea for any Bloxchain `BasicAccount`, ours or yours. You write down the configuration you expect as a small JSON profile (broadcasters, role members, what each role may do, whitelists, allowances, which pending requests are allowed), and it reads the account at one block and prints a ✔ or ✗ per line, then `N passed, M failed`. It exits 1 on any failure, needs no keys and sends nothing.
+
+```
+node sdk/verify-account.ts <account> --profile sdk/profiles/financed.json [--rpc <url>] [--block <n>]
+```
+
+Ready-made profiles in [`sdk/profiles/`](sdk/profiles): [`financed`](sdk/profiles/financed.json) (an account under an active loan), [`released`](sdk/profiles/released.json) (the controller removed after repayment), [`fully-released`](sdk/profiles/fully-released.json) (nothing of the loan left) and [`wrong-financed`](sdk/profiles/wrong-financed.json), a deliberately wrong one that must be rejected. The profile format is documented at the top of [`verify-account.ts`](sdk/verify-account.ts). Without `--profile` it just prints what it read.
 
 ## For AI reviewers
 
