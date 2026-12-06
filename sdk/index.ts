@@ -255,6 +255,20 @@ export function createPinky(opts: PinkyOptions = {}) {
     createWalletClient({ chain, transport: http(rpcUrl), account });
 
   async function readLoan(loanId: number): Promise<LoanView> {
+    // A load-balanced public RPC can route the pinned reads to a node a block or two behind the one that
+    // reported "latest", which answers "header not found". Retry a few times with a fresh block.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await readLoanOnce(loanId);
+      } catch (e) {
+        if (attempt >= 3 || !/header not found|unknown block|block not found|block .* not (found|available)/i.test(String((e as Error)?.message ?? e)))
+          throw e;
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      }
+    }
+  }
+
+  async function readLoanOnce(loanId: number): Promise<LoanView> {
     const id = BigInt(loanId);
     // One block for every read, so the snapshot is internally consistent (no tearing across blocks).
     const { number: blockNumber, timestamp } = await pub.getBlock();
