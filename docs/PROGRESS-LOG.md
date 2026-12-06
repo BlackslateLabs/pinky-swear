@@ -4,6 +4,11 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 19:58 IST · [Suparno] · monitor keeps working after B's exit
+**Done:** small fix in `monitor/` (Kai is away today; logging it here as the lane note). Each account's gated reads come from the lender while it holds PINKY_CREDITOR, and from the owner once `hasRole` says it doesn't (or reverts because the role was removed). One new test; `npm test` in monitor 6/6. One live `--once` pass on Base Sepolia read 8 observations without errors (B still before the exit).
+**Next:** run `PHASE=exitb` and `PHASE=exitb-cancel` live after this merges and the recording is done.
+**→ Kai:** re: the 19:46 monitor request: done here; have a look when you're back.
+
 ### 2026-12-06 19:46 IST · [Suparno] · B exit: revoke the creditor and zero the allowance (fork-rehearsed, nothing sent live)
 
 **Done (fork, not evidence):** B's loan 2 is repaid and its controller is already out. Two residuals remained on B: the lender is still in `PINKY_CREDITOR`, and the allowance to the facility is max. `contracts/script/ExitB.s.sol` plus `PHASE=exitb` in `gate3.sh` remove both with owner-signed meta-txs relayed by B's sole broadcaster (the setup broadcaster):
