@@ -7,6 +7,8 @@
  *   COMPLETED       the Controller relayed it and the account's record is COMPLETED
  *   PENDING_REVIEW  a real time-locked request on the account that only the lender can approve/cancel
  *   REFUSED         the Controller or the account refused (decoded custom error); txHash if it was mined
+ * Only a contract revert is REFUSED. An RPC/transport failure throws an Error saying the outcome is
+ * unknown (see unknownOutcomeError); it never masquerades as a refusal.
  *
  * No generic "call any contract": the only writes are relayPayment, executeWithTimeLock (a token
  * transfer request on the borrower's own account) and registerSensitive.
@@ -191,6 +193,40 @@ export function refusalReason(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/**
+ * True only when the chain itself refused: a contract revert (custom error, Error(string), or a bare
+ * revert). Transport and RPC failures, signer failures and anything unrecognised are NOT reverts.
+ */
+export function isContractRevert(err: unknown): boolean {
+  // @bloxchain/sdk throws a plain object that keeps the viem error as `originalError`.
+  const inner = (err as { originalError?: unknown } | null)?.originalError ?? err;
+  if (inner instanceof BaseError && inner.walk((e) => e instanceof ContractFunctionRevertedError) instanceof ContractFunctionRevertedError) {
+    return true;
+  }
+  // Errors that reach us re-wrapped (e.g. from @bloxchain/sdk's pre-flight simulation).
+  return explainError(err, { abi: REFUSAL_ABI }).kind === "revert";
+}
+
+/**
+ * The error to throw when a call failed for a reason that is not a contract revert. It is explicit that
+ * this is not a refusal: the caller must not treat it as "the rules said no".
+ */
+export function unknownOutcomeError(err: unknown, what: string, nothingSent = true): Error {
+  const inner = (err as { originalError?: unknown } | null)?.originalError ?? err;
+  const detail =
+    inner instanceof BaseError ? inner.shortMessage
+    : inner instanceof Error ? inner.message
+    : typeof (inner as { message?: unknown } | null)?.message === "string" ? (inner as { message: string }).message
+    : String(inner);
+  return new Error(
+    `${what}: outcome unknown, this is not a refusal (${detail}). ` +
+      (nothingSent
+        ? "Nothing was sent. Retry once the RPC is reachable."
+        : "The request may or may not have been sent; check the account's pending requests before retrying."),
+    { cause: err },
+  );
+}
+
 function envKey(...names: string[]): Hex {
   for (const n of names) {
     const v = process.env[n];
@@ -295,6 +331,8 @@ export function createPinky(opts: PinkyOptions = {}) {
         address: controller, abi: REFUSAL_ABI, functionName: "relayPayment", args: [loanId, meta], account: relayer,
       }));
     } catch (err) {
+      // Only a contract revert is a refusal. An RPC/network error says nothing about the rules.
+      if (!isContractRevert(err)) throw unknownOutcomeError(err, "relayPayment simulation failed");
       return { status: "REFUSED", reason: refusalReason(err) };
     }
     const txHash = await wallet(relayer).writeContract(request);
@@ -325,6 +363,8 @@ export function createPinky(opts: PinkyOptions = {}) {
     try {
       res = await guard.executeWithTimeLock(token, 0n, TRANSFER_SELECTOR, params, 0n, ERC20_TRANSFER_OP, { from: borrower.address });
     } catch (err) {
+      // The SDK simulates then sends in one call, so a non-revert failure may have come after the send.
+      if (!isContractRevert(err)) throw unknownOutcomeError(err, "review request failed", false);
       return { status: "REFUSED", reason: refusalReason(err) };
     }
     const rc = await res.wait();
