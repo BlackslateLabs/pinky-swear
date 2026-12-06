@@ -190,7 +190,10 @@ export function refusalReason(err: unknown): string {
     return `${ex.errorName}(${Object.values(ex.args).map((a) => (typeof a === "bigint" ? a.toString() : String(a))).join(", ")})`;
   }
   if (err instanceof BaseError) return err.shortMessage;
-  return err instanceof Error ? err.message : String(err);
+  if (err instanceof Error) return err.message;
+  // @bloxchain/sdk can rethrow a plain object; don't render it as "[object Object]".
+  const m = (err as { shortMessage?: unknown; message?: unknown } | null)?.shortMessage ?? (err as { message?: unknown } | null)?.message;
+  return typeof m === "string" && m ? m : ex.message || String(err);
 }
 
 /**
