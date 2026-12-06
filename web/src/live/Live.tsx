@@ -5,6 +5,7 @@ import { ago, amount, countdown, ist, short } from '../format'
 import { useNow, usePoll } from '../hooks'
 import { Addr, LockThread, Pill, Row, Section } from './bits'
 import { Roles } from './Roles'
+import { Sandbox } from './Sandbox'
 import { Traffic } from './Traffic'
 
 type Tone = 'hot' | 'ok' | 'dim' | 'bad'
@@ -251,6 +252,8 @@ export default function Live() {
                 </article>
               ))}
         </div>
+
+        <Sandbox />
 
         <Roles />
 
