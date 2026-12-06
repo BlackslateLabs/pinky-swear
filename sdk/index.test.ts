@@ -106,3 +106,65 @@ test("unknownOutcomeError says the outcome is unknown, not refused", () => {
   assert.match(maybeSent.message, /socket hang up/);
   assert.match(maybeSent.message, /may or may not have been sent/);
 });
+
+test("readLoan reads everything at one block and reports it", async () => {
+  const d = loadDeployments();
+  const account = "0x6ed239a73eb39b294fc3f1d4ce40e26945538f36";
+  const calls: { method: string; block?: unknown }[] = [];
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const one = (rq: { id: number; method: string; params: unknown[] }) => {
+        if (rq.method === "eth_chainId") return { id: rq.id, result: "0x14a34" };
+        if (rq.method === "eth_getBlockByNumber") {
+          calls.push({ method: rq.method, block: rq.params[0] });
+          return { id: rq.id, result: { number: "0x64", timestamp: "0x6563b2c0", hash: "0x" + "11".repeat(32), parentHash: "0x" + "00".repeat(32), transactions: [] } };
+        }
+        if (rq.method === "eth_call") {
+          const call = rq.params[0] as { to: string; data: string };
+          calls.push({ method: rq.method, block: rq.params[1] });
+          const sel = call.data.slice(0, 10);
+          const fac = facilityAbi as Abi;
+          const loan = {
+            account, token: d.contracts.TestToken, principal: 1000n, totalDue: 1100n, repaid: 0n, collected: 0n,
+            reserve: 30n, originatedAt: 1n, dueTime: 2n, state: 1,
+          };
+          let result: string;
+          if (call.to.toLowerCase() === d.contracts.TestToken.toLowerCase()) {
+            result = encodeFunctionResult({ abi: tokenAbi as Abi, functionName: "balanceOf", result: 500n });
+          } else {
+            const names = ["loan", "outstanding", "covenantOf"] as const;
+            const hit = names.find((n) => {
+              const f = (fac as { type: string; name: string; inputs: { type: string }[] }[]).find((x) => x.type === "function" && x.name === n)!;
+              return sel === toFunctionSelector(`${n}(${f.inputs.map((i) => i.type).join(",")})`);
+            });
+            const vals = { loan, outstanding: 1100n, covenantOf: ["0x84fbf160d0b763c93229f9fC1950a4c492A615DA", 100n, 7n] } as const;
+            result = encodeFunctionResult({ abi: fac, functionName: hit!, result: vals[hit!] as never });
+          }
+          return { id: rq.id, result };
+        }
+        return { id: rq.id, error: { code: -32601, message: `unexpected ${rq.method}` } };
+      };
+      const parsed = JSON.parse(body);
+      if (Array.isArray(parsed)) res.end(JSON.stringify(parsed.map(one)));
+      else res.end(JSON.stringify({ jsonrpc: "2.0", ...one(parsed) }));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const p = createPinky({ rpcUrl: `http://127.0.0.1:${port}`, deployments: d as never });
+    const v = await p.readLoan(3);
+    assert.equal(v.block, 100n);
+    assert.equal(v.blockTime, 0x6563b2c0);
+    assert.equal(v.accountBalance, 500n);
+    assert.equal(v.spendable, 470n);
+    const reads = calls.filter((c) => c.method === "eth_call");
+    assert.equal(reads.length, 4, "loan, outstanding, covenantOf, balanceOf");
+    for (const c of reads) assert.equal(c.block, "0x64", "every eth_call is pinned to the same block");
+    assert.equal(calls.filter((c) => c.method === "eth_getBlockByNumber").length, 1, "the block is fetched once");
+  } finally {
+    server.close();
+  }
+});
