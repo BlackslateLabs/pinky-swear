@@ -22,6 +22,7 @@ export type Config = {
   loanId: number;
   supplier: string; // the one allowed recipient
   newVendor: string; // a real address that is not on the allowed list
+  facility: string; // paying this is a repayment
   /** deployments.txs, for the "a real one of these" links. */
   txs: Record<string, string>;
 };
@@ -63,6 +64,7 @@ const ALLOWED_TEXT: Record<string, string> = {
   pay: "The Controller would relay this payment: the recipient is allowed, it is within the routine cap, and the reserve stays intact.",
   collect: "The lender could collect right now.",
   escape: "The Controller would relay this governance request.",
+  repay: "The Controller would relay this repayment: it goes to the credit facility and is no more than what is still owed.",
 };
 
 /** The real on-chain refused (or, for ALLOWED, successful) tx we point at, by error name: keys in deployments.txs. */
@@ -76,6 +78,7 @@ const EVIDENCE: Record<string, { key: string; label: string }> = {
   WrongLoanState: { key: "gate3.a08-spending-frozen", label: "a real refused payment on a frozen loan" },
 };
 const ALLOWED_EVIDENCE = { key: "gate3.b05-pay-supplier.relayPayment", label: "a real routine payment the Controller relayed" };
+const REPAY_EVIDENCE = { key: "gate3.b11-repay.relayPayment", label: "a real repayment the Controller relayed" };
 
 /** "OverRoutineCap(101000000, 100000000)" -> "OverRoutineCap" */
 export const errorName = (reason: string): string => /^(\w+)\(/.exec(reason)?.[1] ?? reason;
@@ -201,7 +204,8 @@ export async function run(pinky: Pinky, cfg: Config, raw: unknown): Promise<Repl
     : await pinky.simulate({ loanId: cfg.loanId, recipient: recipient!, amount: amount! });
 
   const name = sim.reason ? errorName(sim.reason) : undefined;
-  const ev = sim.verdict === "ALLOWED" ? ALLOWED_EVIDENCE : name ? EVIDENCE[name] : undefined;
+  const repay = kind === "pay" && recipient?.toLowerCase() === cfg.facility.toLowerCase();
+  const ev = sim.verdict === "ALLOWED" ? (repay ? REPAY_EVIDENCE : ALLOWED_EVIDENCE) : name ? EVIDENCE[name] : undefined;
   const hash = ev ? cfg.txs[ev.key] : undefined;
   let note: string | undefined;
   if ("preset" in s && s.preset === "spend-everything" && name !== "ReserveViolation") {
@@ -221,7 +225,7 @@ export async function run(pinky: Pinky, cfg: Config, raw: unknown): Promise<Repl
       verdict: sim.verdict,
       reason: sim.reason,
       errorName: name,
-      explanation: sim.verdict === "ALLOWED" ? ALLOWED_TEXT[kind] : (name && EXPLAIN[name]) || "The contracts refused this request.",
+      explanation: sim.verdict === "ALLOWED" ? ALLOWED_TEXT[repay ? "repay" : kind] : (name && EXPLAIN[name]) || "The contracts refused this request.",
       note,
       evidence: ev && hash ? { label: ev.label, url: BASESCAN_TX + hash } : undefined,
       block: sim.block,

@@ -4,7 +4,7 @@ import { createLimiter, errorName, parseBody, run, status, EXPLAIN, type Config,
 
 const SUP = "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f";
 const VEN = "0x5eA7e2bCba32A83950a56Df93BAfFE613e736320";
-const cfg: Config = { loanId: 4, supplier: SUP, newVendor: VEN, txs: { "gate3.b04-over-routine-cap": "0xabc", "gate3.b05-pay-supplier.relayPayment": "0xdef" } };
+const cfg: Config = { loanId: 4, supplier: SUP, newVendor: VEN, facility: "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f", txs: { "gate3.b11-repay.relayPayment": "0x111", "gate3.b04-over-routine-cap": "0xabc", "gate3.b05-pay-supplier.relayPayment": "0xdef" } };
 
 function fake(over: Partial<Pinky> = {}): Pinky & { calls: unknown[] } {
   const calls: unknown[] = [];
@@ -114,4 +114,11 @@ test("limiter allows `limit` per window per key, then recovers", () => {
 test("errorName", () => {
   assert.equal(errorName("OverRoutineCap(1, 2)"), "OverRoutineCap");
   assert.equal(errorName("execution reverted"), "execution reverted");
+});
+
+test("an allowed repayment is described as a repayment", async () => {
+  const r = await run(fake(), cfg, { recipient: cfg.facility.toLowerCase(), amount: "5000000" });
+  assert.equal(r.body.verdict, "ALLOWED");
+  assert.match(String(r.body.explanation), /repayment/);
+  assert.deepEqual(r.body.evidence, { label: "a real repayment the Controller relayed", url: "https://sepolia.basescan.org/tx/0x111" });
 });

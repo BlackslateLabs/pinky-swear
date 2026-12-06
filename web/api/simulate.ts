@@ -34,6 +34,7 @@ function config(): Config {
     loanId,
     supplier: deployments.fixtures.supplier,
     newVendor: deployments.fixtures.newVendor,
+    facility: deployments.contracts.CreditFacility,
     txs: deployments.txs,
   };
 }
