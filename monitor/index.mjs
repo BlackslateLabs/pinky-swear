@@ -80,10 +80,25 @@ export async function snapshot(client, m, previous) {
     const account = getAddress(cfg.basicAccount);
     const add = (data) =>
       events.push({ at, account, source: "state-read", ...data });
+    // Gated getters are read as the lender while it holds the creditor role. After an account's exit
+    // the role is removed (hasRole then reverts), so they are read as the owner instead.
+    let lenderIn;
+    try {
+      lenderIn = await client.readContract({
+        address: account,
+        abi: accountAbi,
+        functionName: "hasRole",
+        args: [m.accessControl.creditorRoleHash, m.roles.lender],
+        blockNumber,
+      });
+    } catch (error) {
+      if (!/revert|ResourceNotFound/i.test(String(error?.shortMessage ?? error))) throw error;
+      lenderIn = false;
+    }
     const read = (functionName, args = []) =>
       client.readContract({
         address: account,
-        account: m.roles.lender,
+        account: lenderIn ? m.roles.lender : m.roles.owner,
         abi: accountAbi,
         functionName,
         args,
