@@ -174,7 +174,7 @@ Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example));
 
 **Tests:**
 - Contracts: the fork suite runs against the live accounts on a Base Sepolia fork with warped time, so it's **fork evidence, not live**. Last run: `30 tests passed, 0 failed` ([preflight](deployments/evidence/gate2-preflight.md)).
-- `sdk/`: 8 unit tests, plus `fork-check.ts` for every payment result on a fork.
+- `sdk/`: 20 unit tests, plus `fork-check.ts` for every payment result on a fork and `verify.ts` (keyless check of the live chain).
 - `agents/` + `monitor/`: 6 tests.
 
 ## Check it yourself
