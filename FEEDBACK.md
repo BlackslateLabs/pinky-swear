@@ -107,6 +107,22 @@ The JSDoc says so, but the names invite mixing them up. We use the class version
 
 **Suggestion:** give one of them a distinct name (for example `createMetaTxParamsAt`).
 
+### 7. Three things we hit hardening the agent's error handling
+
+Our SDK must never report a network failure as "the contract refused", because the agent would then act on a refusal that didn't happen. Making that distinction ran into three things in `@bloxchain/sdk` 2.0.2:
+
+**Read reverts lose their decoded name.** In `executeReadContract` ([`BaseStateMachine.tsx`](https://github.com/PracticalParticle/Bloxchain-Protocol/blob/a7fd898759a3c3e39256caada302718494696967/sdk/typescript/contracts/core/BaseStateMachine.tsx#L262-L280)), the decoded `new Error("Name(args)")` is thrown *inside* the same `try` whose `catch (decodeError)` rethrows the original error. So a successful decode is always discarded, and the caller gets the raw viem error.
+
+**Suggestion:** move the `throw` out of the `try`, or route reads through `handleViemError` like writes.
+
+**Write errors are plain objects.** `enhanceViemError` builds an object literal ([`viem-error-handler.ts`](https://github.com/PracticalParticle/Bloxchain-Protocol/blob/a7fd898759a3c3e39256caada302718494696967/sdk/typescript/utils/viem-error-handler.ts#L124)), and `handleViemError` throws it. `instanceof Error` and viem's `BaseError.walk` both miss it, so generic revert detection fails until you unwrap `originalError`. Also, with `simulationMode: 'strict'`, a failed pre-flight simulation and a failed send reach the caller in the same shape. Only the first guarantees nothing was broadcast.
+
+**Suggestion:** throw a `BloxchainError extends Error` carrying the same fields, plus a `stage: 'simulate' | 'send'`.
+
+**Reads can't be pinned to a block.** The getters (`owner()`, `getBroadcasters()`, `getTransaction()`, …) call `client.readContract` without a `blockNumber`. A consistent snapshot of an account (roles, grants, pending requests, balance) therefore needs a client wrapper that injects one. That's what our keyless [`sdk/roles.ts`](sdk/roles.ts) and [`sdk/verify.ts`](sdk/verify.ts) do.
+
+**Suggestion:** an optional `{ blockNumber }` on reads, or a `.at(blockNumber)` view of each wrapper.
+
 ## A pattern worth documenting
 
 A time-locked request's target and calldata are fixed when it's queued. We needed the recovery clock running a day before the loan contracts were final.
