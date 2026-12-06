@@ -58,7 +58,9 @@ const ATTACHED_PAYMENT_SEL = sel("__bloxchain_attached_payment_recipient__()");
 const ROLE = (n: string) => keccak256(toHex(n));
 const OPERATOR_ROLE = ROLE("PINKY_OPERATOR");
 const CREDITOR_ROLE = ROLE("PINKY_CREDITOR");
+const OWNER_ROLE = ROLE("OWNER_ROLE");
 const BROADCASTER_ROLE = ROLE("BROADCASTER_ROLE");
+const RECOVERY_ROLE = ROLE("RECOVERY_ROLE");
 
 const bit = (a: number) => 1 << a;
 const A = TxAction;
@@ -352,6 +354,9 @@ check("bc-relay", "broadcaster role can relay transfer meta-transactions", has(B
 check("cr-approve", "creditor can sign meta-approvals of a transfer", has(CREDITOR_ROLE, TRANSFER_SEL, A.SIGN_META_APPROVE));
 check("cr-cancel", "creditor can cancel a time-locked transfer", has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_CANCEL));
 check("cr-activate", "creditor can request and approve activate(loanId)", has(CREDITOR_ROLE, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_REQUEST) && has(CREDITOR_ROLE, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_APPROVE));
+check("cr-no-start", "creditor cannot start a payment (no request or sign-request grant on transfer)", !has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_TIME_DELAY_REQUEST) && !has(CREDITOR_ROLE, TRANSFER_SEL, A.SIGN_META_REQUEST_AND_APPROVE) && !has(CREDITOR_ROLE, TRANSFER_SEL, A.EXECUTE_META_REQUEST_AND_APPROVE));
+check("owner-no-transfer", "owner holds no grant on transfer or activate", bm(OWNER_ROLE, TRANSFER_SEL) === 0 && bm(OWNER_ROLE, ACTIVATE_SEL) === 0);
+check("recovery-no-payment", "the recovery wallet holds no grant on transfer or activate", bm(RECOVERY_ROLE, TRANSFER_SEL) === 0 && bm(RECOVERY_ROLE, ACTIVATE_SEL) === 0);
 check("cr-no-cancel-activate", "nobody can cancel the activate request", !roles.some((r) => has(r.hash, ACTIVATE_SEL, A.EXECUTE_TIME_DELAY_CANCEL) || has(r.hash, ACTIVATE_SEL, A.SIGN_META_CANCEL) || has(r.hash, ACTIVATE_SEL, A.EXECUTE_META_CANCEL)));
 check("no-native", "nobody holds a native-transfer grant", !roles.some((r) => r.permissions.some((p) => [NATIVE_TRANSFER_SEL, ATTACHED_PAYMENT_SEL].map(lc).includes(lc(p.selector)))));
 check("no-approve", "nobody holds a token-approve grant", !roles.some((r) => r.permissions.some((p) => lc(p.selector) === lc(APPROVE_SEL))));
