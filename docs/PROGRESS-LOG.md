@@ -4,6 +4,52 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 12:44 IST · [Suparno] · Tonight rehearsed end to end on a fork; sandbox live on Vercel; reserve fix for loan 4
+
+**Done:**
+- **#25 sandbox** is deployed at https://pinky-swear-67.vercel.app/#live. Checked against Vercel:
+  - `GET /api/simulate` returns 200 "The sandbox loan opens tonight" (loan 4 doesn't exist yet);
+  - a bad address returns 400; `PUT` returns 405;
+  - the server key is set (otherwise it would return 503).
+- **#27** runbook `PHASE=vendorcheck` (a20) and **#28** `node sdk/verify.ts` are merged. `verify.ts` reports 152 passed, 0 failed against Base Sepolia.
+- **Full rehearsal of tonight from `main`** (anvil fork, not evidence):
+
+  | Step | Result | A pUSD after |
+  |---|---|---|
+  | `tomorrow` | collect 80 caps loan 1 → CLOSED; a13 refused `WrongState` | 120 |
+  | `loan3` | escape #13 cancelled; loan 3 ACTIVE | 220 |
+  | `demo.mjs supplier` | opening cash 120 < cost 180; supplier 100 COMPLETED (record 14) | 120 |
+  | `demo.mjs refusal` | `RecipientNotAllowed` (simulation) | 120 |
+  | `demo.mjs review` | 80 → PENDING_REVIEW, record 15, `registered: true` | 120 |
+  | `approve SID=15` | a16: record COMPLETED | 40 |
+  | `vendorcheck` | a20: refused on chain, `RecipientNotAllowed` | 40 |
+  | `topup` | a18: fixture top-up | 240 |
+  | `demo.mjs repay` | COMPLETED; loan 3 REPAID | 130 |
+  | `sandbox` | a19: loan 4 ACTIVE, reserve 180, due in 30 days | 230 |
+
+- **#29:** with the default reserve of 30, loan 4 would leave about 200 spendable, so the sandbox's "spend everything" always hit the cap and never showed the reserve rule. `PHASE=sandbox` now sets the reserve so exactly 50 is spendable. On the fork, the deployed sandbox bundle against loan 4 gave six distinct verdicts: supplier 50 ALLOWED, `RecipientNotAllowed`, `OverRoutineCap`, `ReserveViolation(179999999, 180000000)`, `WrongState(4, 1)` and `CovenantActive(A, 4)`.
+- **Live wallets (Base Sepolia):** gas is about 0.006 gwei. ETH: deployer 0.0142, lender 0.00196, owner 0.0018, borrower signer 0.0005. The lender holds 800 pUSD.
+
+**Next (live, from 17:16 IST):** run in `contracts/` with the live RPC. Run the borrower steps from the repo root with `--env-file=.env`.
+1. `PHASE=tomorrow bash script/gate3.sh`
+2. `PHASE=loan3 bash script/gate3.sh`
+3. Kai: `agents/demo.mjs supplier live`, then `refusal live`, then `review live` (note the record id).
+4. `PHASE=approve SID=<id> bash script/gate3.sh`
+5. `PHASE=vendorcheck bash script/gate3.sh`
+6. `PHASE=topup bash script/gate3.sh`
+7. Kai: `agents/demo.mjs repay live`
+8. `PHASE=sandbox bash script/gate3.sh`
+
+Then:
+- record the `agent.*` hashes with `record-txs.mjs`;
+- re-run `node sdk/roles.ts A` and `node sdk/verify.ts`;
+- update the README evidence.
+
+**→ Kai:**
+- Run the borrower steps from one checkout on `main`, after `npm ci --prefix sdk`.
+- Send me the three `agent.*` tx hashes and the review record id as soon as they print.
+
+
 ### 2026-12-06 12:28 IST · [Kai] · Align recording with approved review
 
 **Done.** Updated `docs/DEMO-SCRIPT.md` in PR #26 for the 180 pUSD order fixture, 80 pUSD held request, separate vendorcheck, and receipt-based fallback. The script separates Loan 2 and Loan 3. Rebased onto `35bf95b`.
