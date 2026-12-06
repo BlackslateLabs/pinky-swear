@@ -191,7 +191,8 @@
     "gate3.a18-fixture-customer-pays.mint": "0xd756df8077488937c993d1ccec47cc5adb885e96b658a0b38a42607d1000884f",
     "agent.l3-supplier.relayPayment": "0xc0eaa5a257f28bbe2f3d1c1a9006acbd12ae3c5f3adedc7ff03150f5a3f8100f",
     "agent.l3-held-vendor.executeWithTimeLock": "0xcb0e5f5caf8072bed7d53fe37960586ca84a1639f70e71db7d920e6d7a562949",
-    "agent.l3-repay.relayPayment": "0xa7ae481dd7a080408dd4ff5ba5710dbeddc25514fa04e6f633915e38411822d0"
+    "agent.l3-repay.relayPayment": "0xa7ae481dd7a080408dd4ff5ba5710dbeddc25514fa04e6f633915e38411822d0",
+    "gate3.a19-originate-sandbox-loan4.originate": "0xe488166df2909572ecbdf3222736be4c2cd32f7a34a5899101ae248de2383d6d"
   },
   "testToken": {
     "name": "Pinky Test USD",
@@ -244,7 +245,8 @@
     "gate3.a18-fixture-customer-pays.mint": "success",
     "agent.l3-supplier.relayPayment": "success",
     "agent.l3-held-vendor.executeWithTimeLock": "success",
-    "agent.l3-repay.relayPayment": "success"
+    "agent.l3-repay.relayPayment": "success",
+    "gate3.a19-originate-sandbox-loan4.originate": "success"
   },
   "fixtures": {
     "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
@@ -314,6 +316,23 @@
       },
       "story": "agent's choice: Gemini picked offer B; supplier 100, refused payment simulated, held 80 to a new vendor approved by the lender (account tx 15), routine payment to that vendor refused (a20), fixture customer 200, repaid 110",
       "stateAfterGate3Today": "REPAID (2), outstanding 0"
+    },
+    "4": {
+      "account": "borrowerA",
+      "terms": {
+        "principal": "100000000",
+        "totalDue": "110000000",
+        "reserve": "180000000",
+        "routineCap": "100000000",
+        "allowedRecipients": [
+          "fixtures.supplier"
+        ],
+        "dueTime": 1799165061,
+        "dueTimeIST": "5/1/2027, 9:34:21 pm IST",
+        "recoveryTxId": 5
+      },
+      "story": "sandbox: the 'Try to break it' page signs visitor payments as the agent and runs them as eth_call against the live Controller; nothing is sent. Reserve set so 50 is spendable after funding",
+      "stateAfterGate3Today": "ACTIVE (1), outstanding 110000000"
     }
   }
 }
