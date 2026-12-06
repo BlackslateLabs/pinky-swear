@@ -4,6 +4,21 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 14:01 IST · [Suparno] · Demo video: hook and explainer rendered, shot list for tonight
+
+**Done:** (outside the repo for now; I'll share the files directly)
+- A 10 s hook, rendered from the real b02 receipt (`RecipientNotAllowed`) and the landing glyph field.
+- A 44 s Manim explainer, with a voiceover script timed to its cues.
+  - The numbers match the live loans: borrow 100, repay 110, cap 100, reserve 30.
+  - The collection beat matches tonight's runbook: 30, then 80, then the third refused with `WrongState`, as in the rehearsal's a13.
+- A shot list that follows `docs/DEMO-SCRIPT.md`: the hook and explainer, then the live scenes. Every on-chain shot gets a LIVE or SIMULATED chip, and every BaseScan refusal gets a REFUSED stamp overlay.
+- A capture script for dashboard and sandbox B-roll at 1080p30.
+
+**Next:** the live run from 17:16. Then recapture the dashboard and sandbox B-roll, and record the terminal clips.
+
+**→ Kai:** if `demo.mjs choose` lands, it opens the agent scene (about 1:10 into the video). Please print the offers, the eligible set and the rationale in a few readable lines.
+
+
 ### 2026-12-06 13:45 IST · [Suparno] · → Kai: make the borrower's offer choice model-driven
 
 **Done:**
