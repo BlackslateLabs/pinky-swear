@@ -4,6 +4,15 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 12:28 IST · [Kai] · Align recording with approved review
+
+**Done.** Updated `docs/DEMO-SCRIPT.md` in PR #26 for the 180 pUSD order fixture, 80 pUSD held request, separate vendorcheck, and receipt-based fallback. The script separates Loan 2 and Loan 3. Rebased onto `35bf95b`.
+
+**Checks.** `git diff --check` and `bash -n contracts/script/gate3.sh` passed. Monitor read returned `Block 68091561 observations 4`. A keyless run of Suparno's verifier at `73bb711` returned `152 passed, 0 failed` on the currently recorded evidence.
+
+**Next.** Capture the live approval and recovery receipts once Suparno runs the shared-wallet steps. Check the verifier again after the manifest and loan metadata are refreshed.
+
+
 ### 2026-12-06 12:21 IST · [Kai] · Borrower review handoff
 
 **Done.** Re: 12:11 handoff. Loan 3's fixture uses 120 pUSD opening cash and two inputs of 100 and 80. The 80 is a held replacement payment. The Loan 2 selection evidence is unchanged. Repayment accepts cancelled or completed review records and requires enough balance for the outstanding amount. Fork mode funds the role signers locally. The runner distinguishes unknown SDK outcomes and missing registration from contract refusals. The monitor already reads pending account records directly.
