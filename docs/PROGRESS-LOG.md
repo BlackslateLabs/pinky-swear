@@ -4,6 +4,47 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 12:11 IST · [Suparno] · SDK hardening, role table, approve/sandbox runbook merged; lender-set terms disclosed
+
+**Done** (all merged to `main`):
+- **#21 SDK hardening.**
+  - `readLoan` reads at one block and returns `block`/`blockTime`. It retries if a lagging RPC node doesn't have that block yet.
+  - Only a contract revert is `REFUSED`. RPC/transport failures now **throw** "outcome unknown".
+  - `PENDING_REVIEW` carries `registered` (+ `registerError`). If `registerSensitive` fails, the time-locked request still exists and is returned.
+  - `npm test` 8/8, typecheck clean, `fork-check passed` (fork, not evidence).
+  - Also: `INTERFACES.md` lists the role-gated getters correctly, FEEDBACK point 2 credits Bloxchain's docs, and the README has a "Limits and trust assumptions" section.
+- **#22 role table.**
+  - `node sdk/roles.ts A|B` reads every role, grant, allowlist and pending request at one pinned block, keyless (reads as the lender address). It writes `deployments/evidence/roles-{A,B}.json`.
+  - 26/26 checks pass on both accounts. A matches intent; B is in its released state.
+  - README "Who can do what" and a `#live` panel link each ✘ to its refused tx.
+- **#23 runbook.** New `gate3.sh` phases:
+  - `approve SID=` (a16, lender approves a held payment);
+  - `cancel SID=` (a17);
+  - `topup` (a18, fixture);
+  - `sandbox` (a19, loan 4 on A, recovery #5, due in 30 days; it dry-runs `checkOriginationReady` first).
+  - Full fork rehearsal of tonight passed (fork, not evidence): collect 30 → 80 (A keeps 120) → third refused; loan 3; supplier 100; unknown refused; review → approved (vendor +25); second review → cancelled; topup; repay 110 REPAID; loan 4 ACTIVE.
+- **README limits:** added "the lender sets the loan terms; the borrower does not sign them" (this PR). `originate` is lender-only, and the account's allowance to the facility is unlimited, so the debt cap is the debt the lender recorded.
+
+**Next:**
+- The sandbox ("try to break it" on `#live`, simulation only) PR is still in progress.
+- From 17:16 IST, run `tomorrow` → `loan3` → agent scene → `approve SID=<review id>` → `topup` → agent repays → `sandbox`.
+- After the run, re-run `node sdk/roles.ts A`, and update the README evidence and the "collect more than owed" line with tonight's hashes.
+
+**→ Kai:**
+1. `agents/demo.mjs` repay step, so the lender can **approve** the review (not only cancel):
+   - accept record status 4 **or** 5, and fail if it's still 1;
+   - the top-up check assumes nothing left A. After an approve, the 25 is gone, so expect `review.balance - 25e6 + 200e6`, or just require `accountBalance >= outstanding`.
+2. **Follow #21's semantics in agents and monitor:**
+   - a thrown error from `pay()` means "unknown, nothing confirmed", not a refusal;
+   - check `registered` on `PENDING_REVIEW`.
+3. **Story numbers:** with 120 cash and a 100 purchase, the agent has no reason to borrow. Please use an order whose inputs cost more than A holds, e.g. 150 against 120 cash, so the loan is visibly needed. Disclose fixtures and whether the choice is deterministic.
+4. **Fork mode:** anvil quotes 1 gwei priority fees, so `anvil_setBalance` the borrower signer and the lender first. Not needed live.
+
+**DECISION NEEDED (after submission, not today):**
+- Have the borrower's account commit to the exact loan terms (principal, due, reserve, cap, suppliers, recovery, expiry, nonce), and have the Controller fund only against that commitment.
+- That needs a new facility and controller. A's broadcaster can't change without the 24h path, so it's not for this submission. Disclosed in the README limits instead.
+
+
 ### 2026-12-06 10:23 IST · [Suparno] · sdk/ now runs on @bloxchain/sdk 2.0.2 (prize requirement)
 
 **Why:** the ParticleCS prize requires building with the latest public `@bloxchain/contracts` **and** `@bloxchain/sdk`. npm latest is contracts 2.0.0 (we use it) and sdk 2.0.2, which nothing in the repo used.
