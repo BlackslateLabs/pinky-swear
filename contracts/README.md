@@ -65,6 +65,20 @@ forge script script/Gate2.s.sol:Gate2 --sig "finish()" --rpc-url "$BASE_SEPOLIA_
 
 Until step 2 lands, origination is refused (`ConflictingPending`), which is the safe failure mode.
 
+## Gate 3 live runbook
+
+`script/gate3.sh` runs one `Gate3.s.sol` step per call; live steps are recorded into `../deployments/` automatically, fork runs never. Rehearse on `anvil --fork-url https://sepolia.base.org --port 18546` first (`RPC=http://127.0.0.1:18546`).
+
+| `PHASE=` | Step | What |
+|---|---|---|
+| `today`, `tomorrow`, `release`, `loan3` | `a01`..`a15`, `b01`..`b13` | The original runbook (see the header of the script) |
+| `approve SID=<id>` | `a16-approve-held-payment` | Lender signs an approval of the stored held payment (a review request); the deployer relays it through the controller. It completes and the reserve is re-checked. |
+| `cancel SID=<id>` | `a17-cancel-held-payment` | Lender cancels the held payment on the account; the controller publishes it. |
+| `topup` | `a18-fixture-customer-pays` | **Fixture**: the deployer mints 200 pUSD to A, standing in for a customer. Not revenue. |
+| `sandbox` | `a19-originate-sandbox-loan4` | Loan 4 on A, bound to A's spare recovery request 5, due 30 days after the chain's clock. Stays open as a long-lived sandbox loan. |
+
+`sandbox` needs loan 3 REPAID (one active loan per account) and no pending request on A except recovery activations, so every held payment must be approved or cancelled first. It dry-runs `checkOriginationReady` and names the blocker before sending anything.
+
 ABIs for the `sdk/`, `web/`, `agents/` and `monitor/`: `../deployments/abi/<Contract>.json` (regenerate with `node script/export-abis.mjs` after `forge build`).
 
 Live addresses and tx hashes: [`../deployments/base-sepolia.json`](../deployments/base-sepolia.json).
