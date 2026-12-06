@@ -54,7 +54,7 @@ contract Gate3 is Script {
     // ============================================================ loans
 
     /// Terms: Kai's offer B / handoff worked example. Borrow 100, repay 110, keep 30, routine cap 100,
-    /// one approved supplier.
+    /// one approved supplier. RESERVE_PUSD overrides the reserve (whole pUSD; default 30).
     function originate(address account, uint256 loanId, uint256 recoveryTxId, uint64 dueTime) external {
         address[] memory r = new address[](1);
         r[0] = vm.envAddress("SUPPLIER_ADDRESS");
@@ -63,7 +63,7 @@ contract Gate3 is Script {
             account: account,
             principal: 100 * USD,
             totalDue: 110 * USD,
-            reserve: 30 * USD,
+            reserve: vm.envOr("RESERVE_PUSD", uint256(30)) * USD, // 30 unless the runbook sets it (sandbox loan 4)
             dueTime: dueTime,
             routineCap: 100 * USD,
             signer: vm.envAddress("BORROWER_SIGNER_ADDRESS"),
