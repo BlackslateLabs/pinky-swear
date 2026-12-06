@@ -8,6 +8,7 @@
 #   RPC=<url> PHASE=approve SID=<bloxTxId> bash script/gate3.sh  # lender approves a held payment on A's active loan
 #   RPC=<url> PHASE=cancel  SID=<bloxTxId> bash script/gate3.sh  # lender cancels a held payment on A's active loan
 #   RPC=<url> PHASE=topup    bash script/gate3.sh   # fixture customer pays A 200 (self-minted test token)
+#   RPC=<url> PHASE=vendorcheck bash script/gate3.sh  # after approve: a routine 10 to the approved vendor is still refused
 #   RPC=<url> PHASE=sandbox  bash script/gate3.sh   # after loan 3 is repaid and no held payment is pending: loan 4 on A, due in 30 days
 #
 # Rehearse first against an anvil fork (RPC=http://127.0.0.1:8546), then run against Base Sepolia.
@@ -200,8 +201,22 @@ elif [ "$PHASE" = sandbox ]; then
     exit 1
   }
   step a19-originate-sandbox-loan4 "originate(address,uint256,uint256,uint64)" "$A" 4 5 "$SBX_DUE"
+elif [ "$PHASE" = vendorcheck ]; then
+  # Run after PHASE=approve: approving ONE held payment to the new vendor must not make the vendor a
+  # routine recipient. The agent signs a routine 10 pUSD payment to the same vendor and the controller
+  # must still refuse it with RecipientNotAllowed. Sent as a refused tx (recorded as --expect reverted).
+  # VENDOR=0x... overrides the vendor (default: NEW_VENDOR_ADDRESS, the fixtures.newVendor wallet).
+  LOANID=${LOANID:-3}
+  VENDOR=${VENDOR:-$VEN}
+  say "== a20 loan $LOANID, vendor $VENDOR"
+  cd20=$(calldata a20 "payCalldata(uint256,address,uint256)" "$LOANID" "$VENDOR" "10$USD")
+  [ -n "$cd20" ] || {
+    say "ABORT: could not build the a20 calldata (see $OUT/a20.cd.txt)"
+    exit 1
+  }
+  refuse a20-approved-vendor-still-not-routine "$CTRL" "$cd20" "$DEPLOYER_PRIVATE_KEY" "RecipientNotAllowed(address)"
 else
-  echo "PHASE must be today, tomorrow, release, loan3, approve, cancel, topup or sandbox" >&2
+  echo "PHASE must be today, tomorrow, release, loan3, approve, cancel, topup, vendorcheck or sandbox" >&2
   exit 1
 fi
 say "== $PHASE done"
