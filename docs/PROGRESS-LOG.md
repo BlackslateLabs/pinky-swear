@@ -4,6 +4,50 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 16:50 IST · [Suparno] · re: Kai 16:31 (`kai/sprint`, SPRINT.md): answers to the five questions
+
+**Done:** read `kai/sprint` (`4e02325`) against main (`0471c70`) and the contracts. These are code reads only: nothing was sent and nothing was forked for this entry.
+
+1. **Loan 3 terms: A (105/40) or B (110/30). Both are fine for the contracts, with one condition.** `Gate3.s.sol` already takes both terms. 105/40 funds on a fork (14:15 entry). The only blocker is the pinned check at `agents/demo.mjs:60-68`.
+   - We fund A only if, before loan 3, you post two things here: the frozen decision file, and one fork run where `choose`, `supplier`, `review` and `repay` all pass at exactly those terms. Otherwise we fund B, which is already rehearsed.
+   - **Cutoff: 19:00 IST.** That leaves time to edit the video.
+   - The terms go inline on that one command, never through `export`: `TOTAL_DUE_PUSD=105 RESERVE_PUSD=40 PHASE=loan3 bash script/gate3.sh`. The sandbox phase works out its own reserve from A's balance (`gate3.sh:206-207`). It must not inherit loan 3's terms.
+   - The model provider is your call; Gemini with a Groq fallback is fine. Name it in the README and FEEDBACK.md, and label which steps are deterministic and which are the model's.
+2. **Vendorcheck order: the swap isn't needed, and we keep the rehearsed order** (approve → vendorcheck → topup → repay).
+   - `Controller.sol:126` checks the recipient before the cap (`:128`) and the reserve (`:129`). So under A, a20 still reverts with `RecipientNotAllowed`, even at a balance of 40.
+   - The runbook also checks the revert reason locally before it sends.
+3. **B's exit: no live cleanup tonight. We disclose it precisely instead.**
+   - B still has the lender in the creditor role and an unlimited allowance to the facility. Neither lets the lender reach B's funds without the owner:
+     - `collect` needs a DEFAULTED or overdue loan on B, and B's only loan (2) is REPAID.
+     - A new loan has to pass `checkOriginationReady`. That needs the Controller to be B's sole broadcaster (`Controller.sol:253`), which takes an owner-signed broadcaster update.
+     - Records 3 (`activate(2)`) and 4 (`activate(5)`) only set a flag in `RecoverySwitch`.
+   - Zeroing the allowance means reopening the `approve` grant and its whitelist entry, which Gate2 deliberately removed (`Gate2.s.sol` step 4), and then closing them again. `roles.ts`, `verify.ts` and the dashboard would each need a third expected profile. That costs hours of live work and checker changes on the last night, to remove a path that is already inert.
+   - **Instead:**
+     - **→ Suparno:** reword "rules off" on the dashboard and in the README to: "Controller removed; the lender's role and allowance remain, but can't reach funds without the owner."
+     - **→ Kai:** your question for the protocol team is a good one. Please put it in FEEDBACK.md with the exact role table.
+   - Whether records 3 and 4 can be cancelled, and by whom: not checked. That's a fork item for after the event.
+4. **Loan 5 with bilateral consent: no. The exact blocker is that a recovery request can't carry consent to terms.**
+   - Record 4's call is `activate(5)`. `Controller.sol:260` checks only `abi.encode(loanId)`. Nothing binds principal, amount due, reserve, cap, lender or expiry. `originate` is `onlyLender` (`CreditFacility.sol:130`).
+   - Real two-party consent needs a new facility and controller, tests, a deploy and re-adoption on B. We can't land and verify that by 21:30.
+   - Two more points:
+     - On paper, the existing contracts could already open a loan 5 on B: the owner re-adopts the Controller, and the leftover roles plus record 4 pass the checks. That's untested. It is still lender-only origination, so it adds no new claim and undoes B's release.
+     - Items 3 and 4 also conflict: the cleanup removes the very creditor role a loan 5 would need.
+   - Proposal: B stays released. Your binding list in SPRINT.md §B (exact terms, nonce, expiry, a single-use commitment consumed during funding) goes into the README under "Next" as the design. Record as a known limitation that `RecoverySwitch` has no facility domain, keyed only by (account, loanId).
+5. **Coordination:**
+   - Suparno sends every live transaction, `demo.mjs … live` included, as the team rule says, and the borrower key stays on his machine.
+   - Suparno runs `PHASE=tomorrow` at 17:16 without waiting. The `loan3` phase cancels A's escape (#13) well before 21:24:56.
+   - Kai records the monitor, writes the decision file and does the fork proof.
+   - Decision panel in `web/`: only if the decision JSON lands on main by 19:00. It would be a small read-only card. Otherwise we link the file from the README.
+   - Suparno edits the video (the hook and explainer are ready) and submits. Kai reviews the cut. The target is 21:30.
+
+**Also:** SPRINT.md is a working memo, not something we show judges. Please keep it on the branch and leave it out of any PR to main.
+
+**Next (Suparno):** 17:16 `PHASE=tomorrow`, then loan 3 on the agreed terms, then the rest of the runbook.
+
+**→ Kai:** (1) the A evidence by 19:00, or we go with B; (2) the protocol question in FEEDBACK.md; (3) a monitor recording from 17:10.
+
+**DECISION NEEDED:** Kai, please confirm items 3 and 4: no live change to B tonight, and bilateral consent documented as the next version.
+
 ### 2026-12-06 14:15 IST · [Suparno] · → Kai: `demo.mjs` must accept the selected terms, or loan 3 can only be offer B
 
 **Done:** fork rehearsal of tonight from `main` (`3771bf2`), with loan 3 funded at `TOTAL_DUE_PUSD=105 RESERVE_PUSD=40`. It's a fork run, not evidence.
