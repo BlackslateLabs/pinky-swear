@@ -17,6 +17,12 @@ await pay({ loanId: 3, recipient: newVendor, amount: "25000000", review: true })
 - **Repayment:** pay the `CreditFacility` address. It goes through the fast path and is credited by the amount the facility actually received.
 - **Refusals don't throw.** They return `REFUSED` with the decoded custom error. A refusal found in the dry run sends no transaction. One that reverts on chain returns `txHash` too. Malformed intents (bad address, non-integer amount) **do** throw, because they're programming errors.
 - **Keys come from the environment and never from the agent.** `BORROWER_SIGNER_PRIVATE_KEY` signs. `RELAYER_PRIVATE_KEY` (default `DEPLOYER_PRIVATE_KEY`) pays gas to relay. `readLoan` needs no keys. `BASE_SEPOLIA_RPC_URL` is optional.
+- **Bloxchain side:** `@bloxchain/sdk` 2.0.2.
+  - `MetaTransactionSigner` builds and signs the borrower's request-and-approve meta-tx, and checks the signature recovers to the borrower.
+  - `GuardController.executeWithTimeLock` files review requests.
+  - `SecureOwnable` reads records as the lender (`readAs`).
+  - `assertInnerSuccess` and `txIdFromReceipt` confirm what the account actually did.
+  - `explainError` with `ALL_ERROR_ABI` names refusals.
 - **Addresses** come from `deployments/base-sepolia.json`, and **ABIs** from `deployments/abi/` and `@bloxchain/contracts` 2.0.0.
 - `review` is an additive field on `PaymentIntent` (INTERFACES.md §2).
 

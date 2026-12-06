@@ -110,7 +110,7 @@ The dashboard's payments feed decodes each step from its receipt:
 | Folder | What | Run |
 |---|---|---|
 | [`contracts/`](contracts/) | Foundry: `Controller`, `CreditFacility`, `RecoverySwitch`, `TestToken`; setup scripts; the Gate 3 runbook | `forge build`, `forge test` (see its README) |
-| [`sdk/`](sdk/) | `pay(intent)` and `readLoan(id)`: the only way an agent moves money | `npm ci && npm test` |
+| [`sdk/`](sdk/) | `pay(intent)` and `readLoan(id)`: the only way an agent moves money. Built on `@bloxchain/sdk` | `npm ci && npm test` |
 | [`agents/`](agents/) | Underwriter and borrower: offers, selection, payment intents. Deterministic; reports `modelDriven: false` | `npm test` |
 | [`monitor/`](monitor/) | Read-only watcher for pending governance and loan state | `npm ci && npm start` |
 | [`web/`](web/) | Landing page and the `#live` dashboard. Read-only, straight from the chain | `npm install && npm run dev` |
@@ -125,6 +125,11 @@ Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example));
 
 ## Built with Bloxchain
 
-`@bloxchain/contracts` 2.0.0 and official `BasicFactory` clones. The time-locked requests, the broadcaster role and the meta-transactions all come from Bloxchain; we didn't modify `BasicAccount`. What we learned building on it, including where it surprised us: [`FEEDBACK.md`](FEEDBACK.md).
+We didn't modify `BasicAccount`; everything is built on the latest public packages and official deployments:
+
+- **`@bloxchain/contracts` 2.0.0:** the official `BasicFactory` clones (catalog `createx-v1.1.0`), their time-locked requests, broadcaster role and meta-transactions. Our contracts and Foundry scripts compile against it.
+- **`@bloxchain/sdk` 2.0.2:** the agent's payment path ([`sdk/`](sdk/)). It signs the borrower's meta-transaction with `MetaTransactionSigner`, files review requests through `GuardController.executeWithTimeLock`, and reads gated records as the lender with `SecureOwnable` (`readAs`). After each relay it confirms the account's own record COMPLETED with `assertInnerSuccess` / `txIdFromReceipt`, and names refusals with `explainError`.
+
+What we learned building on it, including where it surprised us: [`FEEDBACK.md`](FEEDBACK.md).
 
 Team: Suparno ([letsbecool9792](https://github.com/letsbecool9792)) and Priyanshu ([Kai-972](https://github.com/Kai-972)). ETHGlobal Agentic Markets, December 2026.
