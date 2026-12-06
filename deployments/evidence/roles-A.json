@@ -4,10 +4,10 @@
   "chainId": 84532,
   "rpc": "https://sepolia.base.org",
   "block": {
-    "number": 68081071,
-    "hash": "0x80b533feba6c7d86375e402ff538ad9d76618980645f12355be825bbf8bfa3ae",
-    "timestamp": 1796538083,
-    "timestampUTC": "2026-12-06T06:21:23.000Z"
+    "number": 68082410,
+    "hash": "0x06ab25e8a8070e9f0ab98a023c79c35e96ca1580281fa3016ab5393e1e14cf02",
+    "timestamp": 1796538350,
+    "timestampUTC": "2026-12-06T06:25:50.000Z"
   },
   "account": {
     "name": "Account A",
@@ -1492,6 +1492,24 @@
     {
       "id": "cr-activate",
       "claim": "creditor can request and approve activate(loanId)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "cr-no-start",
+      "claim": "creditor cannot start a payment (no request or sign-request grant on transfer)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "owner-no-transfer",
+      "claim": "owner holds no grant on transfer or activate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "recovery-no-payment",
+      "claim": "the recovery wallet holds no grant on transfer or activate",
       "ok": true,
       "detail": ""
     },
