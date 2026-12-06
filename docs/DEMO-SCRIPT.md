@@ -3,7 +3,7 @@
 For Suparno and Kai, recording on 6 Dec after the live run. The prize asks for a 2–4 minute video that shows **an allowed and a rejected action enforced on-chain**. Scene 3 includes mined examples of both.
 
 **Have open before recording:**
-- [the live dashboard](https://pinky-swear-67.vercel.app/#live)
+- [the live dashboard](https://pinky-swear.blackslate.me/#live)
 - a terminal in the repo root, after `npm ci --prefix sdk` and `npm ci --prefix agents`
 - these BaseScan tabs, in order:
   1. [b05, paid the supplier](https://sepolia.basescan.org/tx/0xfe5f42de20463bce67900e6e4ce3b50810a1f4f50b9e297dc7e4bf3f8ffc2048) (Success)
