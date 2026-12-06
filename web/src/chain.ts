@@ -16,6 +16,7 @@ import {
   ACTIVATE_SELECTOR,
   CHAIN_ID,
   CONTRACTS,
+  CREDITOR_ROLE_HASH,
   ESCAPE_OPS,
   LOANS,
   OP,
@@ -57,9 +58,9 @@ const FACILITY_ABI: Abi = parseAbi([
   'function outstanding(uint256 loanId) view returns (uint256)',
 ])
 
-/** Bloxchain getters that revert for callers without a role are read "from" READER. */
-function gated<T>(address: Address, functionName: string, args: readonly unknown[] = []): Promise<T> {
-  return client.readContract({ address, abi: ACCOUNT_ABI, functionName, args, account: READER }) as Promise<T>
+/** Bloxchain getters that revert for callers without a role are read "from" a role holder (default READER, the lender). */
+function gated<T>(address: Address, functionName: string, args: readonly unknown[] = [], from: Address = READER): Promise<T> {
+  return client.readContract({ address, abi: ACCOUNT_ABI, functionName, args, account: from }) as Promise<T>
 }
 function view<T>(address: Address, abi: Abi, functionName: string, args: readonly unknown[] = []): Promise<T> {
   return client.readContract({ address, abi, functionName, args }) as Promise<T>
@@ -90,6 +91,10 @@ export type AccountState = {
   isOfficialClone: boolean
   pendingIds: number[]
   records: BloxRecord[]
+  /** hasRole(PINKY_CREDITOR, lender): false once the lender left the role (or the role was removed). */
+  lenderIsCreditor: boolean
+  /** pUSD allowance this account gave the CreditFacility; null while either is not deployed. */
+  facilityAllowance: bigint | null
 }
 
 export type Snapshot = {
@@ -157,19 +162,42 @@ function readStatic(a: Address) {
  * deployments file, plus every currently pending one (that is where an escape
  * attempt would show up).
  */
+/** hasRole is ungated. It reverts when the role itself was removed: that is "not a member"; other errors are real. */
+async function lenderHoldsCreditorRole(a: Address): Promise<boolean> {
+  try {
+    return await view<boolean>(a, ACCOUNT_ABI, 'hasRole', [CREDITOR_ROLE_HASH, READER])
+  } catch (e) {
+    if (/revert/i.test(errText(e))) return false
+    throw e
+  }
+}
+
+async function readFacilityAllowance(a: Address): Promise<bigint | null> {
+  const token = CONTRACTS.testToken
+  const fac = CONTRACTS.creditFacility
+  if (!token || !fac) return null
+  return client.readContract({ address: token, abi: erc20Abi, functionName: 'allowance', args: [a, fac] })
+}
+
 async function readAccount(cfg: AccountCfg): Promise<AccountState> {
   const a = cfg.address
-  const [owner, broadcasters, recovery, timelock, pending, facts] = await Promise.all([
+  const [owner, broadcasters, recovery, facts, lenderIsCreditor, facilityAllowance] = await Promise.all([
     view<Address>(a, ACCOUNT_ABI, 'owner'),
     view<readonly Address[]>(a, ACCOUNT_ABI, 'getBroadcasters'),
     view<Address>(a, ACCOUNT_ABI, 'getRecovery'),
-    gated<bigint>(a, 'getTimeLockPeriodSec'),
-    gated<readonly bigint[]>(a, 'getPendingTransactions'),
     readStatic(a),
+    lenderHoldsCreditorRole(a),
+    readFacilityAllowance(a),
+  ])
+  // The lender reads the gated getters while it holds PINKY_CREDITOR; after an exit it holds no role, so the owner does.
+  const from = lenderIsCreditor ? READER : owner
+  const [timelock, pending] = await Promise.all([
+    gated<bigint>(a, 'getTimeLockPeriodSec', [], from),
+    gated<readonly bigint[]>(a, 'getPendingTransactions', [], from),
   ])
   const pendingIds = pending.map(Number)
   const ids = [...new Set([cfg.recovery.txId, ...cfg.spares.map((s) => s.txId), ...pendingIds])].sort((x, y) => x - y)
-  const raw = await Promise.all(ids.map((id) => gated<RawRecord>(a, 'getTransaction', [BigInt(id)])))
+  const raw = await Promise.all(ids.map((id) => gated<RawRecord>(a, 'getTransaction', [BigInt(id)], from)))
   return {
     cfg,
     owner,
@@ -180,6 +208,8 @@ async function readAccount(cfg: AccountCfg): Promise<AccountState> {
     pendingIds,
     // A missing id reads back as an all-zero record.
     records: raw.filter((r) => r.txId !== 0n).map(toRecord),
+    lenderIsCreditor,
+    facilityAllowance,
   }
 }
 

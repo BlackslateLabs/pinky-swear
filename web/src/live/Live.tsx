@@ -83,12 +83,17 @@ function Relayer({ st, loans }: { st: AccountState; loans: LoansSnapshot | undef
     <>
       {names}
       {settled && !live ? (
-        <>
-          <Pill tone="ok">controller removed · loan repaid</Pill>
-          <span className="dim" title="Checked against the contracts: collect needs a defaulted loan, and a new loan needs the owner to re-adopt the controller.">
-            the lender's role and allowance remain, but can't reach funds without the owner
-          </span>
-        </>
+        // Read from the chain: the lender left the creditor role AND the allowance to the facility is 0.
+        st.facilityAllowance === 0n && !st.lenderIsCreditor ? (
+          <Pill tone="ok">fully released · no lender access</Pill>
+        ) : (
+          <>
+            <Pill tone="ok">controller removed · loan repaid</Pill>
+            <span className="dim" title="Checked against the contracts: collect needs a defaulted loan, and a new loan needs the owner to re-adopt the controller.">
+              the lender's role and allowance remain, but can't reach funds without the owner
+            </span>
+          </>
+        )
       ) : (
         <Pill tone="hot">{live ? 'controller missing during a loan' : 'controller not adopted'}</Pill>
       )}
