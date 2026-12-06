@@ -4,6 +4,35 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 10:23 IST · [Suparno] · sdk/ now runs on @bloxchain/sdk 2.0.2 (prize requirement)
+
+**Why:** the ParticleCS prize requires building with the latest public `@bloxchain/contracts` **and** `@bloxchain/sdk`. npm latest is contracts 2.0.0 (we use it) and sdk 2.0.2, which nothing in the repo used.
+
+**Done** (branch `suparno/bloxchain-sdk`):
+- `sdk/` now does its Bloxchain work through `@bloxchain/sdk` 2.0.2:
+  - `MetaTransactionSigner` signs the borrower meta-tx.
+  - `GuardController.executeWithTimeLock` files review requests.
+  - `SecureOwnable` with `readAs` = lender does the gated reads.
+  - `assertInnerSuccess` + `txIdFromReceipt` check that the account record COMPLETED after each relay, and give the review request's id (this replaces our pending-list scan).
+  - `explainError` + `ALL_ERROR_ABI` name wrapped refusals.
+- `pay()` / `readLoan()` and `PaymentResult` are unchanged, so Kai's `agents/demo.mjs` needs no change. Run `npm ci --prefix sdk` again to pick up the new dependency.
+- **Checks:** `npm test` 4/4, `tsc --noEmit` clean.
+- **Fork check** (anvil, time warped, runbook `PHASE=tomorrow` then `loan3`; **fork result, not evidence**): every result type matched on loan 3.
+  - routine 50 COMPLETED (record 14);
+  - `RecipientNotAllowed`, `OverRoutineCap(101000000, 100000000)`, `ReserveViolation(29999999, 30000000)` and `ExceedsOutstanding(110000001, 110000000)` REFUSED;
+  - review PENDING_REVIEW (record 16);
+  - repay 70 credited (record 17).
+- **`FEEDBACK.md` corrected.** Points 1, 3 and 4 had asked for helpers `@bloxchain/sdk` already has; they now credit them. Point 6 is replaced with the two SDK sharp edges we actually hit (the chain-typed client cast, and the two `createMetaTxParams` with different deadline semantics).
+- README and `sdk/README.md` say how each Bloxchain package is used.
+- FEEDBACK.md was already at the repo root.
+
+**Next:**
+- Demo video script.
+- 17:16 IST `PHASE=tomorrow`, then `PHASE=loan3`, then the agent scene.
+
+**→ Kai:** after this merges, run `npm ci --prefix sdk` before rehearsing `agents/demo.mjs`.
+
+
 ### 2026-12-06 03:12 IST · [Kai] · Loan selection and borrower rehearsal
 
 **Done.** Reproduced offer B at Base Sepolia block 67860499 in agents/evidence/selection.json. This is the original order replay with demo pricing and modelDriven false. The Loan 3 runner uses the SDK and checks funded terms, cancellation and repayment. See agents/README.md.
