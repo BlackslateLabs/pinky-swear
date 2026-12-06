@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/build-api.mjs",
     "lint": "oxlint",
+    "test": "node --test server/*.test.ts",
+    "typecheck:server": "tsc -p tsconfig.server.json",
     "preview": "vite preview"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",
+    "@bloxchain/sdk": "2.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "viem": "2.58.10"
@@ -20,6 +23,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "esbuild": "^0.28.2",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

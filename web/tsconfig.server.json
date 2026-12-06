@@ -1,0 +1,21 @@
+{
+  // Type-checks the serverless function (server/; api/simulate.ts is a one-line re-export of the built bundle) with the sdk it imports from ../sdk.
+  // Not part of `npm run build` (tsc -b): the sdk's own check is `npm run typecheck` in sdk/.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "module": "nodenext",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    // The sdk sits outside web/ and may have no node_modules of its own: resolve its imports from web's.
+    "paths": { "@bloxchain/*": ["./node_modules/@bloxchain/*"], "viem": ["./node_modules/viem"], "viem/*": ["./node_modules/viem/*"] }
+  },
+  "include": ["server", "../sdk/index.ts"],
+  "exclude": ["server/dist"]
+}
