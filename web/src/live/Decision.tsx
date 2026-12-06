@@ -1,11 +1,11 @@
 import decision from '../../../agents/evidence/loan3-decision.json'
 import type { LoansSnapshot } from '../chain'
-import { Pill, Row, Section } from './bits'
+import { Pill, Section } from './bits'
 
 /**
  * The borrower agent's frozen choice for loan 3 (agents/evidence/loan3-decision.json, written by
  * agents/choose.mjs before funding). The deterministic filter decides which offers are safe; the
- * model only picks among them. The pill compares the chosen terms with loan 3 as read on chain.
+ * model only picks among them. The check compares the chosen terms with loan 3 as read on chain.
  */
 const pusd = (v: string) => `${Number(BigInt(v)) / 1e6}`
 
@@ -24,24 +24,58 @@ export function Decision({ loans }: { loans: LoansSnapshot | undefined }) {
 
   return (
     <Section title={`the agent's choice · loan ${decision.loanId}`}>
-      <div className="facts">
-        <Row k="the order">
-          cash {pusd(decision.order.balance)} · supplier {pusd(decision.order.cost)} · new vendor {pusd(decision.heldCost)} (held for the lender) · expected
-          revenue {pusd(decision.order.revenue)} pUSD
-        </Row>
-        {decision.offers.map((o) => (
-          <Row key={o.offerId} k={`offer ${o.offerId}`}>
-            borrow {pusd(o.principal)}, repay {pusd(o.totalDue)}, reserve {pusd(o.reserve)}, routine cap {pusd(o.routineCap)}, supplier only{' '}
-            {o.offerId === sel.offerId && <Pill tone="hot">chosen</Pill>}
-          </Row>
-        ))}
-        <Row k="who chose">
-          {sel.modelDriven ? `${sel.model} (${sel.provider}), among the offers the deterministic filter passed` : 'deterministic fallback (no model)'}
-        </Row>
-        <Row k="why">“{sel.rationale}”</Row>
-        <Row k="check">{check}</Row>
+      <div className="dc-order">
+        <span className="dim">the order</span>
+        <span>
+          cash <b>{pusd(decision.order.balance)}</b> · supplier <b>{pusd(decision.order.cost)}</b> · new vendor <b>{pusd(decision.heldCost)}</b>{' '}
+          <span className="dim">(held for the lender)</span> · expected revenue <b>{pusd(decision.order.revenue)}</b> pUSD
+        </span>
       </div>
-      <div className="dim">
+
+      <div className="dc-offers">
+        {decision.offers.map((o) => {
+          const pick = o.offerId === sel.offerId
+          return (
+            <article key={o.offerId} className={`dc-offer${pick ? ' is-chosen' : ''}`}>
+              <header>
+                <span className="dc-id">offer {o.offerId}</span>
+                {pick && <Pill tone="hot">chosen</Pill>}
+              </header>
+              <dl>
+                <dt>borrow</dt>
+                <dd>{pusd(o.principal)}</dd>
+                <dt>repay</dt>
+                <dd>{pusd(o.totalDue)}</dd>
+                <dt>reserve</dt>
+                <dd>{pusd(o.reserve)}</dd>
+                <dt>routine cap</dt>
+                <dd>{pusd(o.routineCap)}</dd>
+              </dl>
+              <span className="dim dc-small">pUSD · pays the approved supplier only</span>
+            </article>
+          )
+        })}
+      </div>
+
+      <figure className="dc-why">
+        <figcaption>
+          {sel.modelDriven ? (
+            <>
+              <b>{sel.model}</b> <span className="dim">({sel.provider}) chose among the offers the deterministic filter passed</span>
+            </>
+          ) : (
+            <b>deterministic fallback (no model)</b>
+          )}
+        </figcaption>
+        <blockquote>“{sel.rationale}”</blockquote>
+      </figure>
+
+      <div className="dc-check">
+        <span className="dim">check</span>
+        {check}
+      </div>
+
+      <div className="dim dc-small">
         The model picks a deal. It never signs, never builds calldata and never sees a key: the contracts decide every payment.{' '}
         <a href="https://github.com/BlackslateLabs/pinky-swear/blob/main/agents/evidence/loan3-decision.json">decision file</a>
       </div>
