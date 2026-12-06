@@ -102,7 +102,21 @@
       "earliestOriginationIST": "5/12/2026, 6:17:36 pm IST",
       "note": "Released after loan 2 was repaid (5 Dec 21:54 IST): the controller is no longer B's broadcaster. Re-adopt before any new loan on B.",
       "exit": {
-        "status": "pending"
+        "status": "done",
+        "completedIST": "6 Dec 2026 22:18",
+        "txs": [
+          "gate3.b14-unlock-approve.guardConfigBatchRequestAndApprove",
+          "gate3.b14-unlock-approve.roleConfigBatchRequestAndApprove",
+          "gate3.b15-approve-zero.requestAndApproveExecution",
+          "gate3.b16-relock-approve.roleConfigBatchRequestAndApprove",
+          "gate3.b16-relock-approve.guardConfigBatchRequestAndApprove",
+          "gate3.b17-remove-creditor.roleConfigBatchRequestAndApprove",
+          "gate3.b18-cancel-unlock.roleConfigBatchRequestAndApprove",
+          "gate3.b19-cancel-recovery.cancelTimeLockExecution",
+          "gate3.b19-cancel-recovery.cancelTimeLockExecution-2",
+          "gate3.b20-cancel-relock.roleConfigBatchRequestAndApprove"
+        ],
+        "result": "allowance to the facility 0; PINKY_CREDITOR removed (lender holds no role); approve locked again; spare recovery requests #3 and #4 cancelled; owner and broadcaster unchanged"
       }
     }
   },
@@ -192,7 +206,17 @@
     "agent.l3-supplier.relayPayment": "0xc0eaa5a257f28bbe2f3d1c1a9006acbd12ae3c5f3adedc7ff03150f5a3f8100f",
     "agent.l3-held-vendor.executeWithTimeLock": "0xcb0e5f5caf8072bed7d53fe37960586ca84a1639f70e71db7d920e6d7a562949",
     "agent.l3-repay.relayPayment": "0xa7ae481dd7a080408dd4ff5ba5710dbeddc25514fa04e6f633915e38411822d0",
-    "gate3.a19-originate-sandbox-loan4.originate": "0xe488166df2909572ecbdf3222736be4c2cd32f7a34a5899101ae248de2383d6d"
+    "gate3.a19-originate-sandbox-loan4.originate": "0xe488166df2909572ecbdf3222736be4c2cd32f7a34a5899101ae248de2383d6d",
+    "gate3.b14-unlock-approve.guardConfigBatchRequestAndApprove": "0x8390407df72b204c7c02e05cce551f20fae960a120181514f6f5563620be1107",
+    "gate3.b14-unlock-approve.roleConfigBatchRequestAndApprove": "0xfb134103e72547514eb9aa11c357ba05c966b82a92198508a6f8a8ea8f3094ab",
+    "gate3.b15-approve-zero.requestAndApproveExecution": "0x51ab83588273943f31188462f8b18db0ddcb559c773b7785a0c0271b65f8ce18",
+    "gate3.b16-relock-approve.roleConfigBatchRequestAndApprove": "0xa50726b282b3026f7518ed98dad203deccc310116f87b6ee0159c2b9a001548c",
+    "gate3.b16-relock-approve.guardConfigBatchRequestAndApprove": "0x5088819f610f75ef1c704518cb00576a8ab65609c42e3ebb36939cce297b9091",
+    "gate3.b17-remove-creditor.roleConfigBatchRequestAndApprove": "0x2d648c709f19dace018d72d733862d36d747c8d60dca6cc4fbde7967e8010737",
+    "gate3.b18-cancel-unlock.roleConfigBatchRequestAndApprove": "0x0050f818f9e59ed8458d15dd7c2948232645fa5c5fe40e7b53e523e401bcceca",
+    "gate3.b19-cancel-recovery.cancelTimeLockExecution": "0x8d8da303c039a32bf064ef077613fe3e0386770f36dff278c7ee6f444afc2af1",
+    "gate3.b19-cancel-recovery.cancelTimeLockExecution-2": "0x64c24ed52f61c65a966baeabc981ab167edc3553f1f081eba1353b826a0a5dee",
+    "gate3.b20-cancel-relock.roleConfigBatchRequestAndApprove": "0x3778962ff16aa908acbac2b1d5541326fa78b3af23066c71c42d48bc76fa0b05"
   },
   "testToken": {
     "name": "Pinky Test USD",
@@ -246,7 +270,17 @@
     "agent.l3-supplier.relayPayment": "success",
     "agent.l3-held-vendor.executeWithTimeLock": "success",
     "agent.l3-repay.relayPayment": "success",
-    "gate3.a19-originate-sandbox-loan4.originate": "success"
+    "gate3.a19-originate-sandbox-loan4.originate": "success",
+    "gate3.b14-unlock-approve.guardConfigBatchRequestAndApprove": "success",
+    "gate3.b14-unlock-approve.roleConfigBatchRequestAndApprove": "success",
+    "gate3.b15-approve-zero.requestAndApproveExecution": "success",
+    "gate3.b16-relock-approve.roleConfigBatchRequestAndApprove": "success",
+    "gate3.b16-relock-approve.guardConfigBatchRequestAndApprove": "success",
+    "gate3.b17-remove-creditor.roleConfigBatchRequestAndApprove": "success",
+    "gate3.b18-cancel-unlock.roleConfigBatchRequestAndApprove": "success",
+    "gate3.b19-cancel-recovery.cancelTimeLockExecution": "success",
+    "gate3.b19-cancel-recovery.cancelTimeLockExecution-2": "success",
+    "gate3.b20-cancel-relock.roleConfigBatchRequestAndApprove": "success"
   },
   "fixtures": {
     "supplier": "0x84620722506349BBbc2dB18F1643f8c2fEfd8a0f",
