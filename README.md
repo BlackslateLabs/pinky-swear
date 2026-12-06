@@ -269,6 +269,49 @@ What this demo does not claim:
 - **A meta-tx approval skips the account's time lock.** The Bloxchain account does not delay it, so the Controller refuses owner governance relays while a loan is active or defaulted (`CovenantActive`). The delayed direct paths (swap the broadcaster, transfer ownership) still exist, are visible as pending requests, and count as a default trigger. See [`FEEDBACK.md`](FEEDBACK.md).
 - **The money is fake.** pUSD is a test token with no value, and the "customer payments" are self-minted fixtures, not revenue.
 
+## Roadmap
+
+What is live is everything above. What is next is below. Each item says why, how and its status. Nothing here is deployed unless the status says it is in progress.
+
+### Next version: two-party agreement on exact loan terms
+
+**Why.** Today the lender alone sets the terms. `CreditFacility.originate` is [lender-only](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/CreditFacility.sol#L130-L136) and takes principal, amount due, reserve, cap and suppliers from the lender's call. `Controller.checkOriginationReady` [checks configuration, not terms](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/Controller.sol#L245-L292): it gets none of those numbers, and the recovery request it looks for [encodes only the loan ID](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/Controller.sol#L260-L262). The borrower never signs the terms.
+
+**How.** The Controller already has the shape we need. For held payments, the borrower files a request on its own account, and the lender approves the stored request. The Controller relays that approval after [reading the stored record, not caller input](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/Controller.sol#L157-L189). The loan terms would travel the same way: two actors, request then approve, not one side doing both. Funding is then bound to what was approved. Nothing different can be funded.
+
+1. The borrower signer requests the exact loan-term call through its own Bloxchain `BasicAccount`. The request is recorded on the account.
+2. The creditor approves that stored request, relayed by the Controller.
+3. Origination consumes a single-use commitment. It binds chain id, facility, account, token, lender, principal, amount due, reserve, routine cap, supplier set, borrower signer, maturity, recovery request, nonce and expiry.
+4. Any difference in any of those fields reverts before a balance or the debt changes. A used, expired, cancelled or rotated commitment cannot fund anything.
+
+**Tests that would prove it,** as fork tests on identical pre-state:
+- the agreed terms (110 due) fund;
+- 111 due, or a changed reserve, cap or supplier, reverts before any balance or debt changes;
+- replaying a consumed commitment reverts;
+- an expired commitment reverts;
+- owner rotation or cancellation invalidates it.
+
+**Also in this version.** Key the recovery switch by facility as well as account and loan ID. Today it is [keyed only by account and loan ID](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/RecoverySwitch.sol#L24).
+
+**Status:** designed, not built. It needs a new facility and Controller, so it also needs a redeploy and re-adoption on the accounts.
+
+### Other items
+
+| Item | Why: what happens today | How | Status |
+|---|---|---|---|
+| Clean exit after settlement | After release, the creditor role and the facility's allowance stay on account B (see [Limits](#limits-and-trust-assumptions)). Neither reaches funds without the owner. | On release, revoke the creditor role and zero the allowance. Zeroing needs the `approve` grant [removed at setup](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/script/Gate2.s.sol#L31) reopened and closed again, so the role checks need a third expected profile. Rehearse on a fork first. | In progress on account B (fork-rehearsed first) |
+| Exact allowance | The account approves the facility for [the maximum](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/script/Gate2.s.sol#L159). Origination only [requires it to cover the debt](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/CreditFacility.sol#L143-L144). | Approve only the amount due, and clear it on repayment. | Designed, not built |
+| Spending stops at maturity | `relayPayment` [never reads the due time](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/Controller.sol#L97-L130). Routine payments continue until someone calls [`markOverdue`](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/CreditFacility.sol#L199-L205). | The Controller refuses routine payments and approvals past `dueTime`. Repayments stay open. | Designed, not built |
+| Cumulative spending budget (optional) | The routine cap is [per payment](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/Controller.sol#L127-L128). Many small payments can still spend down to the reserve. | An optional per-loan total, set in the agreed terms and tracked by the Controller. | Designed, not built |
+| Held payments bound to a loan and an expiry | `approveSensitive` takes recipient and amount from the stored record and checks the loan state and reserve ([L157-L189](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/Controller.sol#L157-L189)). The record carries no loan ID or expiry of ours. | Record the loan ID and an expiry when the request is registered, and refuse approval for another loan or after the expiry. | Designed, not built |
+| Official-clone check on chain | That the account is an official factory clone is a [dashboard display](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/web/src/chain.ts#L147) and a [`verify.ts` check](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/sdk/verify.ts#L504). `checkOriginationReady` [does not test it](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/Controller.sol#L245-L292). | The Controller asks `BasicFactory.isClone(account)` at origination and refuses otherwise. | Designed, not built |
+| Paid keeper for `markOverdue` and `markEscape` | Both are [permissionless but unpaid](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/CreditFacility.sol#L199-L215). Our monitor only reads. | A small fee to whoever makes the call, or a keeper service that does. | Not started |
+| Repayment provenance | The "customer payments" are self-minted fixtures. The facility already [refuses a repayment above what is owed](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/contracts/src/CreditFacility.sol#L185-L194). | A buyer pays into escrow, or the receivable is assigned to the facility. The escrow repays the outstanding amount and releases any surplus to the borrower. | Not started |
+| Separate keys per role and per account | Owner, lender, signer and recovery are team-held test wallets shared by both accounts. | A distinct key for each role and each account, held by the party it belongs to. | Not started |
+| Reusable account-config verifier | [`sdk/roles.ts`](sdk/roles.ts) checks our two accounts against one expected profile. | Take any account and an expected-policy profile, and report pass or fail per check. Ship a deliberately wrong account as a fixture it must reject. | In progress |
+| More lenders and an underwriter agent | One lender and one deterministic [offer generator](https://github.com/BlackslateLabs/pinky-swear/blob/291ccb7d0199116cc22ef82852f5264ba36e864d/agents/README.md#L9-L12), with the model choosing among eligible offers. | Several lenders offering, and an underwriter agent negotiating. Deterministic checks and the Controller still guard every payment. | Not started |
+| ENS Connect (optional) | Not built. The core comes first. | An ENS integration, taken up only once the core works end to end. | Optional, not started |
+
 ## Built with Bloxchain
 
 We didn't modify `BasicAccount`; everything is built on the latest public packages and official deployments:
