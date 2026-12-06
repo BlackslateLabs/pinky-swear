@@ -1,0 +1,22 @@
+{
+  "name": "released",
+  "description": "an account after its loan was repaid and the controller was removed: the setup broadcaster is back and the controller is gone; a leftover lender role or facility allowance is tolerated here (see fully-released.json for the stricter profile)",
+  "owner": "$deployments.roles.owner",
+  "recovery": "$deployments.roles.recovery",
+  "timelockSec": 86400,
+  "broadcasters": ["$deployments.roles.setupBroadcaster"],
+  "roles": {
+    "BROADCASTER_ROLE": { "members": ["$deployments.roles.setupBroadcaster"] },
+    "PINKY_OPERATOR": { "membersWithin": ["$deployments.roles.borrowerSigner"] },
+    "PINKY_CREDITOR": { "membersWithin": ["$deployments.roles.lender"] }
+  },
+  "noGrantsOn": [
+    "approve(address,uint256)",
+    "__bloxchain_native_transfer__()",
+    "__bloxchain_attached_payment_recipient__()"
+  ],
+  "noPendingExcept": [
+    { "operation": "PINKY_RECOVERY_ACTIVATE", "selector": "activate(uint256)", "target": "$deployments.contracts.RecoverySwitch" }
+  ],
+  "officialClone": true
+}

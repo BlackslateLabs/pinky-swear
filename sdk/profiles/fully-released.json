@@ -1,0 +1,25 @@
+{
+  "name": "fully-released",
+  "description": "an account with nothing left of the loan: setup broadcaster restored, no creditor members, and no allowance to the facility",
+  "owner": "$deployments.roles.owner",
+  "recovery": "$deployments.roles.recovery",
+  "timelockSec": 86400,
+  "broadcasters": ["$deployments.roles.setupBroadcaster"],
+  "roles": {
+    "BROADCASTER_ROLE": { "members": ["$deployments.roles.setupBroadcaster"] },
+    "PINKY_OPERATOR": { "membersWithin": ["$deployments.roles.borrowerSigner"] },
+    "PINKY_CREDITOR": { "members": [] }
+  },
+  "noGrantsOn": [
+    "approve(address,uint256)",
+    "__bloxchain_native_transfer__()",
+    "__bloxchain_attached_payment_recipient__()"
+  ],
+  "allowances": [
+    { "token": "$deployments.contracts.TestToken", "spender": "$deployments.contracts.CreditFacility", "equals": "0" }
+  ],
+  "noPendingExcept": [
+    { "operation": "PINKY_RECOVERY_ACTIVATE", "selector": "activate(uint256)", "target": "$deployments.contracts.RecoverySwitch" }
+  ],
+  "officialClone": true
+}
