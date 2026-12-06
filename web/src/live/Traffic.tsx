@@ -86,7 +86,7 @@ function Item({ it }: { it: FeedItem }) {
   const held = !refused && it.events.some((e) => e.name === 'SensitiveRequested')
   const lines = it.events.map(eventLine).filter(Boolean)
   return (
-    <li className={`feed-item ${refused ? 'is-refused' : ''}`}>
+    <li className={`feed-item${refused ? ' is-refused' : ''}${it.step ? '' : ' is-live'}`}>
       <div className="feed-head">
         {refused ? <Pill tone="bad">refused</Pill> : held ? <Pill tone="hot">held</Pill> : <Pill tone="ok">done</Pill>}
         <span className="feed-title">{text?.title ?? liveTitle(it)}</span>
