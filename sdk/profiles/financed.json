@@ -1,0 +1,57 @@
+{
+  "name": "financed",
+  "description": "an account under an active Pinky Swear loan: what Controller.checkOriginationReady requires, as configuration only (no loan state)",
+  "owner": "$deployments.roles.owner",
+  "recovery": "$deployments.roles.recovery",
+  "timelockSec": 86400,
+  "broadcasters": ["$deployments.contracts.Controller"],
+  "roles": {
+    "OWNER_ROLE": {
+      "members": ["$deployments.roles.owner"],
+      "grants": { "transfer(address,uint256)": [], "activate(uint256)": [] }
+    },
+    "BROADCASTER_ROLE": {
+      "members": ["$deployments.contracts.Controller"],
+      "grants": {
+        "transfer(address,uint256)": ["EXECUTE_META_REQUEST_AND_APPROVE", "EXECUTE_META_APPROVE"],
+        "activate(uint256)": []
+      }
+    },
+    "RECOVERY_ROLE": {
+      "members": ["$deployments.roles.recovery"],
+      "grants": { "transfer(address,uint256)": [], "activate(uint256)": [] }
+    },
+    "PINKY_OPERATOR": {
+      "members": ["$deployments.roles.borrowerSigner"],
+      "grants": {
+        "transfer(address,uint256)": ["EXECUTE_TIME_DELAY_REQUEST", "SIGN_META_REQUEST_AND_APPROVE"],
+        "activate(uint256)": []
+      }
+    },
+    "PINKY_CREDITOR": {
+      "members": ["$deployments.roles.lender"],
+      "grants": {
+        "transfer(address,uint256)": ["EXECUTE_TIME_DELAY_CANCEL", "SIGN_META_APPROVE"],
+        "activate(uint256)": ["EXECUTE_TIME_DELAY_REQUEST", "EXECUTE_TIME_DELAY_APPROVE"]
+      }
+    }
+  },
+  "closedRoles": true,
+  "noGrantsOn": [
+    "approve(address,uint256)",
+    "__bloxchain_native_transfer__()",
+    "__bloxchain_attached_payment_recipient__()"
+  ],
+  "whitelists": {
+    "transfer(address,uint256)": ["$deployments.contracts.TestToken"],
+    "activate(uint256)": ["$deployments.contracts.RecoverySwitch"],
+    "approve(address,uint256)": []
+  },
+  "allowances": [
+    { "token": "$deployments.contracts.TestToken", "spender": "$deployments.contracts.CreditFacility", "max": true }
+  ],
+  "noPendingExcept": [
+    { "operation": "PINKY_RECOVERY_ACTIVATE", "selector": "activate(uint256)", "target": "$deployments.contracts.RecoverySwitch" }
+  ],
+  "officialClone": true
+}

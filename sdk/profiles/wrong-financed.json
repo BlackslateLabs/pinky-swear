@@ -1,0 +1,14 @@
+{
+  "name": "wrong-financed",
+  "description": "DELIBERATELY WRONG: financed.json with the wrong broadcaster, an extra creditor member and a zero allowance. The verifier must reject it against a financed account (a test checks that)",
+  "broadcasters": ["$deployments.roles.setupBroadcaster"],
+  "roles": {
+    "PINKY_CREDITOR": { "members": ["$deployments.roles.lender", "$deployments.roles.deployer"] }
+  },
+  "whitelists": {
+    "transfer(address,uint256)": ["$deployments.roles.deployer"]
+  },
+  "allowances": [
+    { "token": "$deployments.contracts.TestToken", "spender": "$deployments.contracts.CreditFacility", "equals": "0" }
+  ]
+}
