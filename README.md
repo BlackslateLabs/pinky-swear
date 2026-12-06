@@ -177,6 +177,24 @@ Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example));
 - `sdk/`: 8 unit tests, plus `fork-check.ts` for every payment result on a fork.
 - `agents/` + `monitor/`: 6 tests.
 
+## Check it yourself
+
+```
+npm ci --prefix sdk && node sdk/verify.ts
+```
+
+One command, from a clean checkout. It needs no keys and sends nothing: every call is a read against the public Base Sepolia RPC (`BASE_SEPOLIA_RPC_URL`, else `https://sepolia.base.org`). It checks, and prints a `PASS` or `FAIL` for each:
+
+- **`[receipt]`** every hash in [`deployments/base-sepolia.json`](deployments/base-sepolia.json) `txs`, fetched from the chain: chain id, mined status against the recorded outcome (a refused step must have reverted), `from` and `to` against our addresses, and the key events decoded (`LoanOriginated`, `PaymentRelayed`, `Repaid`, `Defaulted`, the account's `TransactionEvent` status).
+- **`[live read @block N]`** every loan the facility holds, at one pinned block: state, principal, totalDue, repaid, collected, outstanding, the invariant `collected + repaid <= totalDue`, each account's pUSD balance and broadcaster, and that the accounts are clones of the official `BasicAccount`.
+- **`[role read @block N]`** the 26 checks of [`sdk/roles.ts`](sdk/roles.ts) for each account, at the same block.
+
+It exits non-zero if any line fails, and `--json` prints the same report as JSON. The last line of a real run on 6 Dec 2026:
+
+```
+152 passed, 0 failed
+```
+
 ## Limits and trust assumptions
 
 What this demo does not claim:
