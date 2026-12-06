@@ -4,6 +4,10 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 20:12 IST · [Suparno] · the site's address is now pinky-swear.blackslate.me
+**Done:** README and DEMO-SCRIPT links now point at https://pinky-swear.blackslate.me/#live. Checked: the page returns 200, and the sandbox function `/api/simulate` answers on the new domain. The old vercel.app address still works; older log entries keep it as written.
+**Next:** the B exit runs live after the recording; then the evidence PR.
+
 ### 2026-12-06 19:58 IST · [Suparno] · monitor keeps working after B's exit
 **Done:** small fix in `monitor/` (Kai is away today; logging it here as the lane note). Each account's gated reads come from the lender while it holds PINKY_CREDITOR, and from the owner once `hasRole` says it doesn't (or reverts because the role was removed). One new test; `npm test` in monitor 6/6. One live `--once` pass on Base Sepolia read 8 observations without errors (B still before the exit).
 **Next:** run `PHASE=exitb` and `PHASE=exitb-cancel` live after this merges and the recording is done.
