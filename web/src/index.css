@@ -74,10 +74,15 @@ header.top nav a:focus-visible {
   overflow: hidden;
 }
 .signal canvas {
+  /* The glyph field lives between the header and the tagline, so drifting glyphs never sit under text. */
+  /* A canvas keeps its intrinsic size between top/bottom, so give it an explicit height. */
+  --field-top: 64px;
+  --field-bottom: clamp(190px, 27vh, 250px);
   position: absolute;
-  inset: 0;
+  top: var(--field-top);
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% - var(--field-top) - var(--field-bottom));
   display: block;
   touch-action: none; /* the hero never scrolls; let a finger drag scatter glyphs */
 }

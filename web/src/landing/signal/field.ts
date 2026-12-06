@@ -11,7 +11,7 @@ const MAX_DPR = 2
 export function createSignal(cv: HTMLCanvasElement, el: HTMLElement) {
   const cx = cv.getContext('2d')
   const off = document.createElement('canvas')
-  const pointer = createPointer(el)
+  const pointer = createPointer(el, cv)
   let W = 0
   let H = 0
   let gap = 9
