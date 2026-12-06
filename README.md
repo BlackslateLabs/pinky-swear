@@ -45,7 +45,7 @@ Contracts: [`contracts/`](contracts/). Read surface and off-chain types: [`docs/
 
 ## Who can do what
 
-Read from the chain, not from our docs: account A at block 68,081,071, as the lender (the account's role getters only answer a role holder). Each ✘ links to the refused transaction on Base Sepolia where we have one; a ✘ without a link is a grant that simply does not exist on the account.
+Read from the chain, not from our docs: account A at block 68,082,410, as the lender (the account's role getters only answer a role holder). Each ✘ links to the refused transaction on Base Sepolia where we have one; a ✘ without a link is a grant that simply does not exist on the account.
 
 **Agent (borrower signer)**
 - ✔ Sign a routine payment to an approved supplier, for the Controller to relay.
@@ -93,9 +93,9 @@ The same read, reduced to the permissions that matter (generated from [`roles-A.
 | PINKY_CREDITOR | lender | cancel, sign approve | request, approve | `executeWithTimeLock`, `approveTimeLockExecution`, `approveTimeLockExecutionWithMetaTx`, `cancelTimeLockExecution` |
 | PINKY_OPERATOR | borrower signer (agent) | request, sign request+approve | none | `requestAndApproveExecution`, `executeWithTimeLock` |
 
-On the account, `transfer` is allowlisted to the pUSD token only and `activate` to the RecoverySwitch only. Nobody holds a native-transfer or token-approve grant, and the account has approved the facility for pUSD. The 23 checks against `Controller.checkOriginationReady` and the Gate 2 grants pass on both accounts (`checks` in the JSON). To reproduce: `cd sdk && npm ci && node roles.ts A` (or `B`). It only reads the chain, and it writes the block number, hash and timestamp it used.
+On the account, `transfer` is allowlisted to the pUSD token only and `activate` to the RecoverySwitch only. Nobody holds a native-transfer or token-approve grant, and the account has approved the facility for pUSD. The 26 checks against `Controller.checkOriginationReady` and the Gate 2 grants pass on both accounts (`checks` in the JSON). To reproduce: `cd sdk && npm ci && node roles.ts A` (or `B`). It only reads the chain, and it writes the block number, hash and timestamp it used.
 
-Account B was released after loan 2 was repaid, so its broadcaster is the retired setup relayer rather than the Controller ([`roles-B.json`](deployments/evidence/roles-B.json), block 68,081,116). The grants are otherwise the same.
+Account B was released after loan 2 was repaid, so its broadcaster is the retired setup relayer rather than the Controller ([`roles-B.json`](deployments/evidence/roles-B.json), block 68,082,365). The grants are otherwise the same.
 
 ## Live on Base Sepolia
 
