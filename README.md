@@ -120,8 +120,23 @@ Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example));
 
 **Tests:**
 - Contracts: the fork suite runs against the live accounts on a Base Sepolia fork with warped time, so it's **fork evidence, not live**. Last run: `30 tests passed, 0 failed` ([preflight](deployments/evidence/gate2-preflight.md)).
-- `sdk/`: 4 unit tests, plus `fork-check.ts` for every payment result on a fork.
+- `sdk/`: 8 unit tests, plus `fork-check.ts` for every payment result on a fork.
 - `agents/` + `monitor/`: 6 tests.
+
+## Limits and trust assumptions
+
+What this demo does not claim:
+
+- **Keys are team-held test wallets.** The owner, lender, borrower signer, recovery address and relayers are our own Base Sepolia wallets, and both accounts share them. Nothing here is custody-grade or independent of us.
+- **Default is objective, but nobody is paid to trigger it.** `markOverdue` and `markEscape` are permissionless, and there is no on-chain keeper. Our monitor reports each loan's state and due time and flags pending escape requests, but it is read-only and sends no transactions. Someone has to make the call.
+- **The Controller does not check `dueTime`.** After the due date, routine payments still go through until someone calls `markOverdue`. From then on the loan is `DEFAULTED` and routine payments are refused.
+- **The routine cap is per payment, not cumulative.** Several payments at or under the cap, each to an approved supplier, can still spend the account down to the cash reserve.
+- **The Controller checks the account's configuration on chain, not where it came from.** It confirms sole broadcaster, role members, grants and whitelists, but not that the account is an official factory clone. The dashboard's `isClone` check against `BasicFactory` is a display (the "official clone" pill). The SDK does not check it, and nothing on chain depends on it.
+- **After release, the creditor role and the facility's token allowance stay on account B.** That is harmless on its own:
+  - `collect` needs a `DEFAULTED` loan *and* an active recovery switch for that loan. A repaid loan never becomes `DEFAULTED`.
+  - `originate` needs the Controller as the account's sole broadcaster, and only the lender can call it. After release the Controller is no longer one, so no new loan can start unless the owner puts it back.
+- **A meta-tx approval skips the account's time lock.** The Bloxchain account does not delay it, so the Controller refuses owner governance relays while a loan is active or defaulted (`CovenantActive`). The delayed direct paths (swap the broadcaster, transfer ownership) still exist, are visible as pending requests, and count as a default trigger. See [`FEEDBACK.md`](FEEDBACK.md).
+- **The money is fake.** pUSD is a test token with no value, and the "customer payments" are self-minted fixtures, not revenue.
 
 ## Built with Bloxchain
 
