@@ -4,6 +4,8 @@
 
 **Live dashboard: [pinky-swear.blackslate.me/#live](https://pinky-swear.blackslate.me/#live)**: every account, loan and payment below, read straight from Base Sepolia.
 
+**ETHGlobal submission and demo video: [ethglobal.com/showcase/pinky-swear-gcya6](https://ethglobal.com/showcase/pinky-swear-gcya6)**
+
 **Check it in a minute:**
 - **Try to break it** on the dashboard: play the agent and see the deployed contracts refuse you. It's a simulation, so nothing is sent.
 - **Read the rules off the chain:** *who can do what* lists every role and grant at a pinned block.
@@ -33,13 +35,13 @@ Everything below runs on **Base Sepolia** (chain 84532), on official `BasicFacto
 | Deployed on a supported network, with at least one governed Account | Base Sepolia (84532). **Two** governed `BasicAccount`s, both official `BasicFactory` clones: A [`0x6ed2…8f36`](https://sepolia.basescan.org/address/0x6ed239a73eb39b294fc3f1d4ce40e26945538f36) and B [`0xbe4c…25f5`](https://sepolia.basescan.org/address/0xbe4ca2cfb1006c291fe21ef3c9b44852e6e425f5). `verify.ts` checks their bytecode against the official implementation. |
 | Multi-actor governance: coordination, review, enforced rules, composed with a financial application | Four actors per account: agent, lender, owner, Controller ([Who can do what](#who-can-do-what)). Review: the lender approves or cancels held payments. Rules: [Which layer enforces each rule](#which-layer-enforces-each-rule). The financial application is a credit facility. |
 | Public repo with setup, architecture and explorer links | [How it works](#how-it-works) (architecture), [What's in the repo](#whats-in-the-repo) (setup), and [Evidence](#evidence-allowed-and-refused-on-chain) (BaseScan links for every step). |
-| Demo video (2–4 min), showing an allowed and a rejected action enforced on chain | Video: *linked here at submission*. Allowed: [supplier payment](https://sepolia.basescan.org/tx/0xfe5f42de20463bce67900e6e4ce3b50810a1f4f50b9e297dc7e4bf3f8ffc2048). Rejected: [unknown recipient](https://sepolia.basescan.org/tx/0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd), and [bypassing the Controller](https://sepolia.basescan.org/tx/0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313), refused by the `BasicAccount` itself. |
+| Demo video (2–4 min), showing an allowed and a rejected action enforced on chain | Video: on the [ETHGlobal showcase page](https://ethglobal.com/showcase/pinky-swear-gcya6). Allowed: [supplier payment](https://sepolia.basescan.org/tx/0xfe5f42de20463bce67900e6e4ce3b50810a1f4f50b9e297dc7e4bf3f8ffc2048). Rejected: [unknown recipient](https://sepolia.basescan.org/tx/0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd), and [bypassing the Controller](https://sepolia.basescan.org/tx/0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313), refused by the `BasicAccount` itself. |
 | Root `FEEDBACK.md` and the Builder Feedback Form | [`FEEDBACK.md`](FEEDBACK.md): 7 points, including SDK issues with source line links. Form: *confirmed here at submission*. |
 
 **At a glance:**
 - chain 84532 · Controller [`0x5111…FAFe`](https://sepolia.basescan.org/address/0x5111a84662C6671E3DDA0B915B66085765AaFAFe) · CreditFacility [`0x6392…9B4f`](https://sepolia.basescan.org/address/0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f) · RecoverySwitch [`0xac86…Bd9A`](https://sepolia.basescan.org/address/0xac86765ee9aB9eC3ae5bD6d507a0Dc006300Bd9A) · pUSD (test token) [`0xf4c3…7488`](https://sepolia.basescan.org/address/0xf4c3064B16294b8783623406EF8e35b6A9257488)
-- 62 recorded transactions; the 23 runbook steps include 9 refused on chain, each with its error name.
-- 70 tests: 30 on a fork, 40 unit (SDK 20, web 11, agents and monitor 9).
+- 76 recorded transactions across 4 loans; 11 runbook steps were refused on chain, each with its error name.
+- 95 tests: 30 on a fork, 65 unit (SDK 38, agents 10, monitor 6, web 11).
 - Keyless check: `node sdk/verify.ts`.
 
 ## How it works
@@ -87,7 +89,7 @@ Read from the chain, not from our docs: account A at block 68,082,410, as the le
 - ✘ Start a payment itself: no such grant exists.
 - ✘ Collect while the loan is active: [refused](https://sepolia.basescan.org/tx/0x4474c2874cb9a916378020f37ac7731b4335bf0ca34ada32aa54bc538e21500e)
 - ✘ Collect before recovery has matured: [refused](https://sepolia.basescan.org/tx/0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66)
-- ✘ Collect more than is owed: capped in the contract and covered by the fork tests; no live transaction yet.
+- ✘ Collect more than is owed: capped in the contract. Live: [30](https://sepolia.basescan.org/tx/0x61e5437a09c25448b0781ed8590b998a6d932c5b98f3e7507815fe5e6c7d4313) then [80](https://sepolia.basescan.org/tx/0x71971e0f0928068eb0a570517557d657ad65e1f0db310935a8c07e997dd46b84) = the 110 owed, and a third collection [refused](https://sepolia.basescan.org/tx/0x58b6240eaf1ccec01845b5180f8cb34ca89f9003084548cdc37f711959046aa2).
 - ✘ Cancel the recovery request: nobody holds that grant.
 
 **Owner**
@@ -171,12 +173,36 @@ Both loans use the same terms: borrow 100 pUSD, repay 110, keep a 30 pUSD reserv
 | Lender collects before recovery matures | ❌ `SwitchNotActive` | [0x9427…4a66](https://sepolia.basescan.org/tx/0x942768bb9fea16577f3dafbc642405fe857d72b464b4e8f09d44174fe5224a66) |
 | A tries to spend after the default | ❌ `WrongLoanState` | [0xb819…f24e](https://sepolia.basescan.org/tx/0xb81998fb478a91f557e1759d60328c1ee9412000ad724d11e6c50168573bf24e) |
 
-**Still to run, from 6 Dec 17:16 IST** (after A's 24-hour recovery request matures):
-- the lender switches recovery on;
-- collect 30 (capped at A's balance), then 80 after a fixture top-up (capped at the debt);
-- a third collection is refused.
+**Loan 1, continued: recovery, capped at the debt (6 Dec, live)**
 
-After that, loan 3 is funded on A, and the agent runs a full loan through the SDK. Those hashes will be added here.
+| Step | Result | Tx |
+|---|---|---|
+| The 24-hour recovery request matures; the lender switches recovery on | ✅ | [0x630e…5b42](https://sepolia.basescan.org/tx/0x630ecfd400369ca2689117c4c43fd2e6585112a37e22e5f896fb5fcf2f1e5b42) |
+| Lender collects: 30, all A holds (capped at the balance) | ✅ | [0x61e5…4313](https://sepolia.basescan.org/tx/0x61e5437a09c25448b0781ed8590b998a6d932c5b98f3e7507815fe5e6c7d4313) |
+| Test customer pays A 200 (fixture) | ✅ | [0x82a5…bfa](https://sepolia.basescan.org/tx/0x82a59b9b5e6e2d0a3c99fbe117f9ef3df2728587eaa003f855c1acf774955bfa) |
+| Lender collects again: only 80, what is still owed (capped at the debt; 120 stays with A) | ✅ loan 1 CLOSED | [0x7197…6b84](https://sepolia.basescan.org/tx/0x71971e0f0928068eb0a570517557d657ad65e1f0db310935a8c07e997dd46b84) |
+| A third collection | ❌ `WrongState` | [0x58b6…46aa2](https://sepolia.basescan.org/tx/0x58b6240eaf1ccec01845b5180f8cb34ca89f9003084548cdc37f711959046aa2) |
+
+**Loan 3 on account A: the agent's loan, end to end (6 Dec, live)**
+
+| Step | Result | Tx |
+|---|---|---|
+| Owner withdraws the old escape request | ✅ | [0xc562…fa46](https://sepolia.basescan.org/tx/0xc5629d3bdb7673a051a35a12b51a8fee56584a0be5f5da6ce994b343448bfa46) |
+| Lender funds loan 3 on the terms the agent chose (offer B: 100, repay 110, reserve 30) | ✅ | [0xe942…fa07](https://sepolia.basescan.org/tx/0xe942020ac929bbeadfd8abeb503817b6d2f7b029c90713b0ac9380818702fa07) |
+| Agent pays the supplier 100 (SDK → Controller) | ✅ | [0xc0ea…100f](https://sepolia.basescan.org/tx/0xc0eaa5a257f28bbe2f3d1c1a9006acbd12ae3c5f3adedc7ff03150f5a3f8100f) |
+| Agent pays a new vendor 80 → held for the lender | ⏸ pending | [0xcb0e…2949](https://sepolia.basescan.org/tx/0xcb0e5f5caf8072bed7d53fe37960586ca84a1639f70e71db7d920e6d7a562949) |
+| Lender approves that one payment | ✅ 80 sent | [0x8de5…6d64](https://sepolia.basescan.org/tx/0x8de5db62509eec8b919b88e82774e87d3f8b5959c09d39c7c0326a0378fb6d64) |
+| A routine 10 to the same vendor | ❌ `RecipientNotAllowed` | [0x1a0c…3c43](https://sepolia.basescan.org/tx/0x1a0c4cf4896ffef18df74fa6489ab9d6f019dc2f6a7a8fe1cfd6ba77eecc3c43) |
+| Test customer pays A 200 (fixture) | ✅ | [0xd756…884f](https://sepolia.basescan.org/tx/0xd756df8077488937c993d1ccec47cc5adb885e96b658a0b38a42607d1000884f) |
+| Agent repays 110 → loan 3 REPAID | ✅ | [0xa7ae…22d0](https://sepolia.basescan.org/tx/0xa7ae481dd7a080408dd4ff5ba5710dbeddc25514fa04e6f633915e38411822d0) |
+
+The model's choice and its rationale are shown on the dashboard's *agent's choice* page, next to the funded terms:
+
+![The agent's choice on the live dashboard](docs/img/live-agent.png)
+
+**Loan 4 on account A: the sandbox (open for 30 days).** [Funded](https://sepolia.basescan.org/tx/0xe488166df2909572ecbdf3222736be4c2cd32f7a34a5899101ae248de2383d6d) with a reserve that leaves 50 spendable, so the *Try to break it* page can ask the live Controller about your payment. Each try is an `eth_call`; nothing is sent.
+
+![Try to break it: a refused payment, simulated against the live contracts](docs/img/live-sandbox.png)
 
 The dashboard's payments feed decodes each step from its receipt:
 
@@ -197,8 +223,8 @@ Live scripts need the role keys in `.env` (copy [`.env.example`](.env.example));
 
 **Tests:**
 - Contracts: the fork suite runs against the live accounts on a Base Sepolia fork with warped time, so it's **fork evidence, not live**. Last run: `30 tests passed, 0 failed` ([preflight](deployments/evidence/gate2-preflight.md)).
-- `sdk/`: 37 unit tests, plus `fork-check.ts` for every payment result on a fork, `verify.ts` (keyless check of the live chain) and `verify-account.ts` (check any account against a profile).
-- `agents/` + `monitor/`: 9 tests. `web/`: 11 (the sandbox API).
+- `sdk/`: 38 unit tests, plus `fork-check.ts` for every payment result on a fork, `verify.ts` (keyless check of the live chain) and `verify-account.ts` (check any account against a profile).
+- `agents/`: 10 tests. `monitor/`: 6. `web/`: 11 (the sandbox API).
 
 ## Check it yourself
 
@@ -215,7 +241,7 @@ One command, from a clean checkout. It needs no keys and sends nothing: every ca
 It exits non-zero if any line fails, and `--json` prints the same report as JSON. The last line of a real run on 6 Dec 2026:
 
 ```
-152 passed, 0 failed
+185 passed, 0 failed
 ```
 
 ### Check any account
