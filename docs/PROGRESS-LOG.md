@@ -4,6 +4,26 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 21:40 IST · [Kai] · handoff for Suparno and Claude
+
+[Start here](FINAL-CHECKS.md). Loan 4 is ACTIVE. [Origination](https://sepolia.basescan.org/tx/0xe488166df2909572ecbdf3222736be4c2cd32f7a34a5899101ae248de2383d6d) mined at 68256948. Hosted GET returned open and all six preset simulations returned their expected verdicts. At 68257467 B still had creditor membership, max allowance and pending #3/#4. Finish B exit and verify it, reconcile Loan 4 evidence and the public demo, then finalize submission. Bilateral vendor approval is live. Exact-term funding consent is in the roadmap. This branch publishes the plan only.
+
+### 2026-12-06 21:34 IST · [Kai] · local final checks on 287ada0
+
+[Sol plan and reproducible consent check](FINAL-CHECKS.md). Replayed Loan 3 origination at block 68218577 via eth_call. Both `accepted in simulation 110000000` and `accepted in simulation 111000000` with only totalDue changed. Bilateral payment approval is live. Binding borrower consent at funding remains roadmap.
+
+Package tests reported 10 agents, 38 SDK, 6 monitor, 11 web passed with zero failures. SDK and server type checks and production build passed. After supplying the missing RPC configuration, historical fork 67768708 reported `30 tests passed, 0 failed, 0 skipped`. Live verifier at 68252513 reported `176 passed, 0 failed`. Wrong A profile correctly failed four checks. Temporary strict B profile reported `11 passed, 4 failed`. Still pending at 68254133 were B #3 and #4, creditor membership and max allowance. The hosted sandbox returned `open:false`. Checked seven live pages on desktop and 360 px. No broadcasts or pushes.
+
+### 2026-12-06 21:18 IST · [Kai] · local evidence and exit review
+
+Read main `1416939` and Suparno's evidence through `a3779a3`. Base Sepolia block 68250647 showed Loan 3 REPAID, zero outstanding. [Repayment receipt](https://sepolia.basescan.org/tx/0xa7ae481dd7a080408dd4ff5ba5710dbeddc25514fa04e6f633915e38411822d0) transferred 110. B's profile at 68250715 printed `11 passed, 2 failed` (creditor and allowance). At 68250904 B still had pending #3 and #4. The profile allows both. See [local memo](CLOSEOUT.md) for stricter checks and handback. No broadcasts or remote edits.
+
+### 2026-12-06 20:52 IST · [Kai] · local closeout memo
+
+**Done:** reconciled main at `1416939`. The dashboard pages, profile verifier and fork-tested exit are already in. [Local closeout memo](CLOSEOUT.md) covers remaining live proof, product and video review, documentation and submission. Kept local at Kai's request.
+
+**Live read:** Base Sepolia block 68,243,052 showed Loan 1 CLOSED and Loan 3 ACTIVE with 110 pUSD outstanding. The public sandbox returned `open:false`. The recorder history includes the two Loan 1 collections and Loan 3 origination. No transactions sent from Kai's side.
+
 ### 2026-12-06 20:12 IST · [Suparno] · the site's address is now pinky-swear.blackslate.me
 **Done:** README and DEMO-SCRIPT links now point at https://pinky-swear.blackslate.me/#live. Checked: the page returns 200, and the sandbox function `/api/simulate` answers on the new domain. The old vercel.app address still works; older log entries keep it as written.
 **Next:** the B exit runs live after the recording; then the evidence PR.
