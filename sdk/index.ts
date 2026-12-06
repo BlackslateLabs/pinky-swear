@@ -107,6 +107,10 @@ export type LoanView = {
   accountBalance: bigint;
   /** What the account can still pay out on the fast path: balance - reserve while ACTIVE, else 0. */
   spendable: bigint;
+  /** Additive. Every field above was read at this one block, so they are mutually consistent. */
+  block: bigint;
+  /** Additive. Unix seconds, that block's timestamp. */
+  blockTime: number;
 };
 
 export type Deployments = {
@@ -216,18 +220,22 @@ export function createPinky(opts: PinkyOptions = {}) {
 
   async function readLoan(loanId: number): Promise<LoanView> {
     const id = BigInt(loanId);
+    // One block for every read, so the snapshot is internally consistent (no tearing across blocks).
+    const { number: blockNumber, timestamp } = await pub.getBlock();
     const [l, out, cov] = await Promise.all([
-      pub.readContract({ address: facility, abi: facilityAbi, functionName: "loan", args: [id] }) as Promise<{
+      pub.readContract({ address: facility, abi: facilityAbi, functionName: "loan", args: [id], blockNumber }) as Promise<{
         account: Address; token: Address; principal: bigint; totalDue: bigint; repaid: bigint; collected: bigint;
         reserve: bigint; originatedAt: bigint; dueTime: bigint; state: number;
       }>,
-      pub.readContract({ address: facility, abi: facilityAbi, functionName: "outstanding", args: [id] }) as Promise<bigint>,
-      pub.readContract({ address: facility, abi: facilityAbi, functionName: "covenantOf", args: [id] }) as Promise<
+      pub.readContract({ address: facility, abi: facilityAbi, functionName: "outstanding", args: [id], blockNumber }) as Promise<bigint>,
+      pub.readContract({ address: facility, abi: facilityAbi, functionName: "covenantOf", args: [id], blockNumber }) as Promise<
         readonly [Address, bigint, bigint]
       >,
     ]);
     if (l.state === 0) throw new Error(`loan ${loanId} does not exist`);
-    const bal = (await pub.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [l.account] })) as bigint;
+    const bal = (await pub.readContract({
+      address: token, abi: tokenAbi, functionName: "balanceOf", args: [l.account], blockNumber,
+    })) as bigint;
     return {
       loanId,
       account: l.account,
@@ -246,6 +254,8 @@ export function createPinky(opts: PinkyOptions = {}) {
       recoveryTxId: Number(cov[2]),
       accountBalance: bal,
       spendable: l.state === 1 && bal > l.reserve ? bal - l.reserve : 0n, // fast path exists only while ACTIVE
+      block: blockNumber,
+      blockTime: Number(timestamp),
     };
   }
 
