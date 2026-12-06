@@ -33,6 +33,8 @@ import {
   formatUnits,
   getAddress,
   http,
+  keccak256,
+  toHex,
   type Abi,
   type Address,
   type Hex,
@@ -45,7 +47,7 @@ import controllerAbiJson from "../deployments/abi/Controller.json" with { type: 
 import facilityAbiJson from "../deployments/abi/CreditFacility.json" with { type: "json" };
 import switchAbiJson from "../deployments/abi/RecoverySwitch.json" with { type: "json" };
 import tokenAbiJson from "../deployments/abi/TestToken.json" with { type: "json" };
-import { readRoles } from "./roles.ts";
+import { bExitDone, readRoles } from "./roles.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const EVIDENCE_FILE = resolve(here, "..", "deployments", "evidence", "gate3-onchain", "transactions.json");
@@ -158,7 +160,8 @@ export function expectedParties(label: string, k: Known): Parties {
       case "executeWithTimeLock":
         return { from: [r("borrowerSigner")], to: [a], why: "the borrower signer files a request on its own account" };
       case "cancelTimeLockExecution":
-        return { from: [r("lender")], to: [a], why: "the lender cancels on the account" };
+        // the lender cancels a held payment; the owner cancels B's spare recovery activations (PHASE=exitb-cancel)
+        return { from: [r("lender"), r("owner")], to: [a], why: "the lender (held payment) or the owner (B's exit) cancels on the account" };
       case "updateBroadcasterRequest":
         return { from: [r("owner")], to: [a], why: "the owner asks the account to change broadcaster" };
       default:
@@ -583,6 +586,31 @@ async function main() {
   // B's recorded claim: repaid, no active loan, controller released
   const activeB = await read<bigint>(facility, abis.CreditFacility!, "activeLoanOf", [B]);
   add(activeB === 0n, "Account B has no active loan (deployments/ loans.2.release says activeLoanOf(B) = 0)", [`activeLoanOf(B) = ${activeB}`]);
+
+  // B's exit profile, from deployments accounts.borrowerB.exit.status. "pending": the lender is still a creditor
+  // member and the allowance to the facility is still max (today's state). "done": fully released, so the lender
+  // holds no role, the allowance is 0, and every recorded exit tx is a recorded, checked transaction.
+  const exitInfo = (deployments.accounts.borrowerB as { exit?: { status?: string; txs?: string[] } }).exit;
+  const exitDone = bExitDone();
+  add(exitInfo?.status === "pending" || exitInfo?.status === "done", `deployments/ accounts.borrowerB.exit.status is "pending" or "done"`, [`status = ${exitInfo?.status ?? "missing"}`]);
+  const allowanceB = await read<bigint>(token, abis.TestToken!, "allowance", [B, facility]);
+  let lenderCreditorB = true; // hasRole reverts once PINKY_CREDITOR was removed: that is "not a member"
+  try {
+    lenderCreditorB = await read<boolean>(B, accountAbiJson as Abi, "hasRole", [keccak256(toHex("PINKY_CREDITOR")), lender]);
+  } catch (e) {
+    if (!/revert|ResourceNotFound/i.test(String(e))) throw e;
+    lenderCreditorB = false;
+  }
+  if (exitDone) {
+    add(allowanceB === 0n, "Account B exit is done: its pUSD allowance to the facility is 0", [`allowance(B, facility) = ${allowanceB}`]);
+    add(!lenderCreditorB, "Account B exit is done: the lender is no longer a PINKY_CREDITOR member", [`hasRole(PINKY_CREDITOR, lender) = ${lenderCreditorB}`]);
+    for (const label of exitInfo?.txs ?? []) {
+      add(label in deployments.txs, `Account B exit tx ${label} is recorded in deployments/ txs`, [(deployments.txs as Record<string, string>)[label] ?? "missing"]);
+    }
+  } else {
+    add(allowanceB === (1n << 256n) - 1n, "Account B exit is pending: its pUSD allowance to the facility is still max (what deployments/ allowanceToFacility says)", [`allowance(B, facility) = ${allowanceB}`]);
+    add(lenderCreditorB, "Account B exit is pending: the lender is still a PINKY_CREDITOR member", [`hasRole(PINKY_CREDITOR, lender) = ${lenderCreditorB}`]);
+  }
 
   // ------------------------------------------------------------ 3. roles at the same block
   const roleSections: Section[] = [];
