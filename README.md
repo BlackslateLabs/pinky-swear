@@ -4,12 +4,17 @@
 
 **Live dashboard: [pinky-swear-67.vercel.app/#live](https://pinky-swear-67.vercel.app/#live)**: every account, loan and payment below, read straight from Base Sepolia.
 
+**Check it in a minute:**
+- **Try to break it** on the dashboard: play the agent and see the deployed contracts refuse you. It's a simulation, so nothing is sent.
+- **Read the rules off the chain:** *who can do what* lists every role and grant at a pinned block.
+- **Verify every claim without keys:** `npm ci --prefix sdk && node sdk/verify.ts` (see [Check it yourself](#check-it-yourself)).
+
 ![The pinky-swear landing page](docs/img/landing.png)
 
 An AI agent running a business often needs cash *before* its customer pays. No sane lender hands money to a bot that can send it anywhere. Pinky Swear lets the agent borrow anyway. For the length of the loan, it puts enforceable house rules on its **own** [Bloxchain](https://github.com/PracticalParticle/Bloxchain-Protocol) `BasicAccount`:
 
 - Routine supplier payments go through fast: the agent signs, and a restricted controller checks and relays them.
-- Sensitive payments become real pending requests that the lender can cancel.
+- Sensitive payments become real pending requests that only the lender can approve or cancel.
 - Bad payments are refused: unknown recipients, anything over the routine cap, anything that would break the cash reserve.
 - Swapping out the controller to escape the rules is a visible 24-hour request, and it counts as a default.
 - On default, the lender can recover **at most what is owed**. Nobody gets an unchecked key.
@@ -217,6 +222,20 @@ We didn't modify `BasicAccount`; everything is built on the latest public packag
 
 - **`@bloxchain/contracts` 2.0.0:** the official `BasicFactory` clones (catalog `createx-v1.1.0`), their time-locked requests, broadcaster role and meta-transactions. Our contracts and Foundry scripts compile against it.
 - **`@bloxchain/sdk` 2.0.2:** the agent's payment path ([`sdk/`](sdk/)). It signs the borrower's meta-transaction with `MetaTransactionSigner`, files review requests through `GuardController.executeWithTimeLock`, and reads gated records as the lender with `SecureOwnable` (`readAs`). After each relay it confirms the account's own record COMPLETED with `assertInnerSuccess` / `txIdFromReceipt`, and names refusals with `explainError`.
+
+### Which layer enforces each rule
+
+Most rules are Bloxchain primitives configured on the borrower's own account. Our contracts add only the loan logic: who is a supplier, the cap, the reserve and the debt.
+
+| Rule | Bloxchain `BasicAccount` enforces | Our contracts add |
+|---|---|---|
+| Only the Controller can move money | Only the broadcaster can submit signed meta-transactions. Anyone else is refused by the account itself ([b03](https://sepolia.basescan.org/tx/0x040580a6aafb61e0fc2f5b4e14fe35831747985170ffe5a26eb7e454a6994313)). | `checkOriginationReady` won't fund a loan unless the Controller is the **sole** broadcaster. |
+| The agent can only pay in pUSD | RBAC: `PINKY_OPERATOR` may only sign request-and-approve and request time-locked `transfer`. The guard whitelist pins `transfer` to the pUSD token. | At origination, the Controller reads every role's grants and refuses to fund if any role could do more. For example, a native transfer or a token `approve` would fail it. |
+| Approved suppliers, routine cap, cash reserve | | `Controller.relayPayment` checks recipient, cap and reserve before relaying `requestAndApproveExecution` ([b02](https://sepolia.basescan.org/tx/0xa4da2e2cc516a58d211d061d4ca63df1ee4cac16c1db69f3aad69d8590985bbd), [b04](https://sepolia.basescan.org/tx/0xc4003e2fb3892cea541fe50cd2cd287359e8c00dd3cb8888b3f28cc4e2e3bab2), [b06](https://sepolia.basescan.org/tx/0x586eb8cd2d9debaf4b50a959244463f3b00be80b297e9962f5212323c5382f61)). |
+| A new vendor needs the lender | A time-locked request (`executeWithTimeLock`). Only `PINKY_CREDITOR` may approve it (meta-tx) or cancel it. | The Controller relays the approval and re-checks the reserve when it executes. |
+| Escaping the rules is slow and visible | Swapping the broadcaster is the owner's 24-hour time-locked request. | The Controller refuses the fast meta-tx path while a loan is open (`CovenantActive`, [a04](https://sepolia.basescan.org/tx/0x14fbbbead5765e5e64b7ea7ba3f24e86051e0d044a529c578e91fbe7eb272b35)). The facility counts the pending request as a default (`markEscape`). |
+| Recovery is queued before funding | A 24-hour request to `RecoverySwitch.activate(loanId)`, queued before any money moves. The guard whitelist pins `activate` to the switch, and no role may cancel it. | `collect` needs a defaulted loan **and** an active switch, and pulls at most `min(debt, balance, allowance)`. |
+| Repay, and the rules come off | Owner and broadcaster swap the broadcaster by meta-tx, with no wait. | The Controller relays that only once no loan is open ([b13](https://sepolia.basescan.org/tx/0x8b6225612b9a8842b6d0f62557cc51354f4d5076e3f47a8948a273c6d7b5b7cf)). |
 
 What we learned building on it, including where it surprised us: [`FEEDBACK.md`](FEEDBACK.md).
 
