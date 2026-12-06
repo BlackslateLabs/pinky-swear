@@ -122,6 +122,10 @@ export const STEP_TEXT: Record<string, { title: string; refusal?: string }> = {
   'a19-originate-sandbox-loan4': {
     title: 'Lender opens loan 4 on A: a sandbox loan for visitors to test payments against',
   },
+  'a20-approved-vendor-still-not-routine': {
+    title: 'A pays the vendor it just got approved for as a routine payment: still refused',
+    refusal: 'RecipientNotAllowed',
+  },
 }
 
 const watched = [CONTRACTS.controller, CONTRACTS.creditFacility, CONTRACTS.testToken].filter(Boolean) as Address[]
