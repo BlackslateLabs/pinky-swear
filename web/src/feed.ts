@@ -114,6 +114,14 @@ export const STEP_TEXT: Record<string, { title: string; refusal?: string }> = {
   },
   'a14-cancel-escape': { title: "A's owner withdraws the escape request" },
   'a15-originate-loan3': { title: 'Lender funds loan 3 for account A' },
+  'a16-approve-held-payment': { title: 'Lender approves the held payment: it goes through' },
+  'a17-cancel-held-payment': { title: 'Lender cancels the held payment' },
+  'a18-fixture-customer-pays': {
+    title: 'Test customer pays A 200 (fixture, self-minted)',
+  },
+  'a19-originate-sandbox-loan4': {
+    title: 'Lender opens loan 4 on A: a sandbox loan for visitors to test payments against',
+  },
 }
 
 const watched = [CONTRACTS.controller, CONTRACTS.creditFacility, CONTRACTS.testToken].filter(Boolean) as Address[]
