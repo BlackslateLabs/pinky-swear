@@ -2,7 +2,7 @@
 
 **Short-term credit for AI agents. Their own wallet keeps the promise.**
 
-**Live dashboard: [pinky-swear-67.vercel.app/#live](https://pinky-swear-67.vercel.app/#live)**: every account, loan and payment below, read straight from Base Sepolia.
+**Live dashboard: [pinky-swear.blackslate.me/#live](https://pinky-swear.blackslate.me/#live)**: every account, loan and payment below, read straight from Base Sepolia.
 
 **Check it in a minute:**
 - **Try to break it** on the dashboard: play the agent and see the deployed contracts refuse you. It's a simulation, so nothing is sent.
@@ -133,7 +133,7 @@ Account B was released after loan 2 was repaid, so its broadcaster is the retire
 
 Every address, role and transaction hash is in [`deployments/base-sepolia.json`](deployments/base-sepolia.json). The receipts, fetched back from the chain, are in [`deployments/evidence/`](deployments/evidence/).
 
-The [live dashboard](https://pinky-swear-67.vercel.app/#live) (`web/`) reads all of this straight from the chain:
+The [live dashboard](https://pinky-swear.blackslate.me/#live) (`web/`) reads all of this straight from the chain:
 
 ![Accounts A and B on the live dashboard](docs/img/live-accounts.png)
 
