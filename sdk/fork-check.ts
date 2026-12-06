@@ -20,6 +20,9 @@ const usd = (n: number) => String(n * 1_000_000);
 const l0 = await p.readLoan(loanId);
 console.log(`loan ${loanId}: ${l0.state}, balance ${l0.accountBalance}, spendable ${l0.spendable}, cap ${l0.routineCap}`);
 assert.equal(l0.state, "ACTIVE");
+// readLoan is one snapshot: it names the block it read at, and that block's timestamp is plausible.
+assert.ok(l0.block > 0n && l0.blockTime > 1_700_000_000, `bad block metadata: ${l0.block} @ ${l0.blockTime}`);
+console.log(`read at block ${l0.block} (time ${l0.blockTime})`);
 
 const ok = await p.pay({ loanId, recipient: supplier, amount: usd(50) });
 show("routine 50 to supplier", ok);
@@ -50,6 +53,7 @@ assert.match((reserveBreak as { reason: string }).reason, /^ReserveViolation\(/)
 const review = await p.pay({ loanId, recipient: vendor, amount: usd(25), review: true });
 show("25 to new vendor, for review", review);
 assert.equal(review.status, "PENDING_REVIEW");
+assert.equal((review as { registered: boolean }).registered, true, "registerSensitive should have landed");
 
 const over = await p.pay({ loanId, recipient: p.addresses.facility, amount: String(l1.outstanding + 1n) });
 show("overpay", over);
