@@ -200,6 +200,13 @@ elif [ "$PHASE" = sandbox ]; then
     say "ABORT: A is not ready for loan 4: $(head -c 300 "$OUT/a19-precheck.txt")"
     exit 1
   }
+  # Reserve chosen so exactly 50 pUSD is spendable after the 100 is funded: in the sandbox a supplier 50
+  # passes, 101 hits the routine cap, and "spend everything" (51) hits the reserve, so all three rules show.
+  TOK=$(jget "['contracts']['TestToken']")
+  ABAL=$("$CAST" call "$TOK" "balanceOf(address)(uint256)" "$A" --rpc-url "$RPC" | tr -d '\r' | awk '{print $1}')
+  export RESERVE_PUSD=$(( ABAL / 1000000 + 100 - 50 ))
+  [ "$RESERVE_PUSD" -ge 30 ] || { say "ABORT: A holds $ABAL; the sandbox reserve would be under 30"; exit 1; }
+  say "sandbox loan 4 reserve $RESERVE_PUSD pUSD (A holds $ABAL; 50 spendable after funding)"
   step a19-originate-sandbox-loan4 "originate(address,uint256,uint256,uint64)" "$A" 4 5 "$SBX_DUE"
 elif [ "$PHASE" = vendorcheck ]; then
   # Run after PHASE=approve: approving ONE held payment to the new vendor must not make the vendor a
