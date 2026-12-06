@@ -168,3 +168,35 @@ test("readLoan reads everything at one block and reports it", async () => {
     server.close();
   }
 });
+
+test("the unsigned governance meta-tx is structurally valid and carries no signature", async () => {
+  const { unsignedGovernanceMetaTx } = await import("./index.ts");
+  const { encodeFunctionData, decodeFunctionData } = await import("viem");
+  const account = "0x6ed239a73eb39b294fc3f1d4ce40e26945538f36";
+  const meta = unsignedGovernanceMetaTx(account) as { signature: string; params: { handlerContract: string; signer: string } };
+  assert.equal(meta.signature, "0x");
+  assert.equal(meta.params.signer, "0x0000000000000000000000000000000000000000");
+  const data = encodeFunctionData({ abi: REFUSAL_ABI, functionName: "relayGovernance", args: [account, meta] });
+  const back = decodeFunctionData({ abi: REFUSAL_ABI, data });
+  assert.equal(back.functionName, "relayGovernance");
+  assert.equal(((back.args as unknown[])[0] as string).toLowerCase(), account);
+});
+
+test("simulate rejects a malformed intent and a dead RPC; it does not report either as REFUSED", async () => {
+  const { createPinky } = await import("./index.ts");
+  const dep = {
+    chainId: 84532,
+    contracts: {
+      Controller: "0x5111a84662C6671E3DDA0B915B66085765AaFAFe",
+      CreditFacility: "0x6392F37CeA059e05C60B2d3cFc88A5EeE6719B4f",
+      TestToken: "0xf4c3064B16294b8783623406EF8e35b6A9257488",
+    },
+    roles: { lender: "0xfd686C3fc77B0eCA1db70e929a9C4ed4ae949f33" },
+  };
+  // A well-known throwaway test key (hardhat #0); the RPC below never answers, so nothing is signed or sent.
+  const borrowerKey = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80" as const;
+  const p = createPinky({ rpcUrl: "http://127.0.0.1:1", deployments: dep, borrowerKey });
+  await assert.rejects(p.simulate({ loanId: 3, recipient: "nope", amount: "1" }), /recipient must be an address/);
+  await assert.rejects(p.simulate({ loanId: 3, recipient: SUP, amount: "50000000" }));
+  await assert.rejects(p.simulateCollect(3));
+});
