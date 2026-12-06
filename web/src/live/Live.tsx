@@ -7,6 +7,7 @@ import { Addr, LockThread, Pill, Row, Section } from './bits'
 import { Roles } from './Roles'
 import { Sandbox } from './Sandbox'
 import { Traffic } from './Traffic'
+import { Decision } from './Decision'
 
 type Tone = 'hot' | 'ok' | 'dim' | 'bad'
 
@@ -256,6 +257,8 @@ export default function Live() {
         <Sandbox />
 
         <Roles />
+
+        <Decision loans={loans.data} />
 
         <Section title="loans">
           {loans.data ? <Loans data={loans.data} now={now} /> : <div className="dim">{loans.error ?? 'reading…'}</div>}
