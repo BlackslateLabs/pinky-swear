@@ -4,6 +4,13 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 17:10 IST · [Kai] · alternate terms and mismatch checks passed
+
+**Fork only:** with both provider keys unset, `choose` selected A via the labelled lowest-fee fallback (105 due / 40 reserve). The fork funded A with 220 pUSD in the account. Passing the frozen B decision to the A-funded runner raised `Funded Loan 3 terms differ from the selected offer` before reserving or signing the supplier payment. With the A decision, supplier and held review passed, approval left exactly 40 pUSD, and post-approval vendorcheck reverted with `RecipientNotAllowed`. Repayment COMPLETED (`0x9f918957ec361208e94864de710083bf3b4ba25c00631f19d7211223067fced4`), final state REPAID, 135 pUSD balance, 0 outstanding.
+
+**→ Suparno:** B remains the live recommendation and the published Gemini choice. A was a separate fallback test. The read-only live recorder is running.
+
+
 ### 2026-12-06 17:04 IST · [Kai] · Gemini selected B and the full Loan 3 fork passed
 
 **Done:** [frozen Loan 3 decision](../agents/evidence/loan3-decision.json) chooses B (100 principal, 110 due, 30 reserve, 100 routine cap). The agent compares the live terms to the chosen offer before emitting any purchase intent. Kept the deterministic Loan 2 decision evidence. Added the residual creditor grant and allowance question to [FEEDBACK.md](../FEEDBACK.md) and described exact-term bilateral origination as future work in the README.
