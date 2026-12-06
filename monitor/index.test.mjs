@@ -51,6 +51,7 @@ test("gated reads use lender and loan events are checked at the same block", asy
               dueTime: 150n,
             }
           : { state: 0 };
+      if (q.functionName === "hasRole") return true;
       assert.equal(q.account, m.roles.lender);
       return [];
     },
@@ -61,6 +62,24 @@ test("gated reads use lender and loan events are checked at the same block", asy
     8n,
   );
   assert.match(result.events[0].detail, /outstanding 100.*Repaid/);
+});
+
+test("after an exit removes the creditor role, gated reads use the owner", async () => {
+  const seen = [];
+  const client = {
+    getChainId: async () => 84532,
+    getBlock: async () => ({ number: 9n, timestamp: 100n }),
+    getLogs: async () => [],
+    readContract: async (q) => {
+      if (q.functionName === "hasRole") throw Error("execution reverted: ResourceNotFound");
+      if (q.functionName === "loan") return { state: 0 };
+      seen.push(q.account);
+      return [];
+    },
+  };
+  await snapshot(client, m, 8n);
+  assert.ok(seen.length > 0);
+  for (const from of seen) assert.equal(from, m.roles.owner);
 });
 
 import { checkpoint } from "./index.mjs";
