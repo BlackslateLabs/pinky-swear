@@ -4,6 +4,7 @@ import { ACCOUNTS, CONTRACTS, POLL_MS, CONTRACT_ROWS, LOAN_STATE, REPO_URL, ROLE
 import { ago, amount, countdown, ist, short } from '../format'
 import { useNow, usePoll } from '../hooks'
 import { Addr, LockThread, Pill, Row, Section } from './bits'
+import { Roles } from './Roles'
 import { Traffic } from './Traffic'
 
 type Tone = 'hot' | 'ok' | 'dim' | 'bad'
@@ -250,6 +251,8 @@ export default function Live() {
                 </article>
               ))}
         </div>
+
+        <Roles />
 
         <Section title="loans">
           {loans.data ? <Loans data={loans.data} now={now} /> : <div className="dim">{loans.error ?? 'reading…'}</div>}

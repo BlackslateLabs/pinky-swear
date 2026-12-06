@@ -1,0 +1,108 @@
+/* "who can do what" panel (Roles.tsx). Uses the theme variables from index.css. */
+.roles-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font: 500 13px var(--mono);
+}
+.roles-block,
+.roles-json {
+  color: var(--soft);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--dim);
+}
+.roles-json {
+  color: var(--dim);
+}
+.roles-block:hover,
+.roles-block:focus-visible,
+.roles-json:hover,
+.roles-json:focus-visible {
+  color: var(--hot);
+  border-color: var(--hot);
+}
+.roles-note {
+  margin: 0;
+  max-width: 62ch;
+  font: 500 13px / 1.55 var(--mono);
+  color: var(--dim);
+}
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+}
+.roles-card {
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.roles-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.roles-card h3 {
+  margin: 0;
+  font: 800 22px var(--mono);
+  letter-spacing: -0.02em;
+  color: var(--hot);
+}
+.roles-card header span {
+  font: 500 12px var(--mono);
+  color: var(--dim);
+}
+.roles-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.roles-card li {
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font: 500 13px / 1.5 var(--mono);
+  color: var(--soft);
+}
+.roles-card li:first-child {
+  border-top: 0;
+}
+.roles-card li b {
+  font-weight: 800;
+}
+.roles-card li.can b {
+  color: var(--soft);
+}
+.roles-card li.cannot b {
+  color: var(--hot);
+}
+.roles-card li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roles-card li .pill {
+  margin-left: 8px;
+}
+.roles-tx {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--dim);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--dim);
+  white-space: nowrap;
+}
+.roles-tx:hover,
+.roles-tx:focus-visible {
+  color: var(--hot);
+  border-color: var(--hot);
+}
