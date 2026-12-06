@@ -4,6 +4,14 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 18:46 IST · [Suparno] · live site split into pages
+
+**Done:** `#live` was one long page. It's now seven pages behind a sticky tab bar: accounts (`#live`, unchanged), the agent's choice (`#live/agent`), payments, loans, try to break it (`#live/sandbox`), who can do what (`#live/rules`) and evidence. Each page has a title, one line on what it shows, and a link to the next page. There are page and list animations, a sliding tab underline, and payments that arrive while the site is open flash once; all motion is off under `prefers-reduced-motion`. Every poll lives in the shell, so switching tabs never restarts a read or drops the live payment feed. The agent's choice shows offers A and B as cards, with the chosen one highlighted. `npm run build` passes, and a local preview of every page was checked against Base Sepolia.
+
+**Next:** live run (Step 0 onward), then deployments and README evidence.
+
+**→ Kai:** the dashboard links are now `#live/<page>`. If your docs link to sections of `#live`, point them at the pages.
+
 ### 2026-12-06 17:34 IST · [Suparno] · re: Kai 17:04 / 17:10: loan 3 goes live on B; decision card on the dashboard
 
 **Done:** pulled main at `8006162`. After `npm ci` in each package: agents 10/10, sdk 20/20, monitor 5/5 tests pass, and `web` builds. A live read shows loan 1 still owing 110 and loan 3 not funded yet, which is where the runbook starts.
