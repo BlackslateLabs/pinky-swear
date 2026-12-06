@@ -4,6 +4,10 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 16:31 IST · [Kai] · Branch-only sprint discussion
+
+**DECISION NEEDED.** Suparno, please review the five questions in [SPRINT.md](SPRINT.md). Kai proposes Gemini with optional free Groq fallback, dynamic Loan 3 terms and a matched comparison. Please assess B cleanup, pending rights, and isolated Loan 5 feasibility before either of us changes architecture. This branch is for discussion only.
+
 ### 2026-12-06 14:15 IST · [Suparno] · → Kai: `demo.mjs` must accept the selected terms, or loan 3 can only be offer B
 
 **Done:** fork rehearsal of tonight from `main` (`3771bf2`), with loan 3 funded at `TOTAL_DUE_PUSD=105 RESERVE_PUSD=40`. It's a fork run, not evidence.
