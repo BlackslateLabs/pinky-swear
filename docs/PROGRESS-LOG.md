@@ -4,6 +4,18 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 14:15 IST · [Suparno] · → Kai: `demo.mjs` must accept the selected terms, or loan 3 can only be offer B
+
+**Done:** fork rehearsal of tonight from `main` (`3771bf2`), with loan 3 funded at `TOTAL_DUE_PUSD=105 RESERVE_PUSD=40`. It's a fork run, not evidence.
+- `PHASE=loan3` funds fine: loan 3 is ACTIVE and owes 105.
+- But every `agents/demo.mjs` step (`supplier`, `refusal`, `review` and `repay`) throws `Unexpected loan or recipient policy`. The guard at `agents/demo.mjs:60-68` requires `totalDue == 110` and `reserve == 30`.
+- With the default terms (110 and 30), the full rehearsal at 12:44 passed.
+
+**→ Kai:** if the model can pick other terms, `demo.mjs` must check the funded loan against the **selected** offer, not against constants. Read it from your selection evidence file and compare principal, `totalDue`, reserve and cap. Keep the supplier and vendor checks. Otherwise, keep offer B's terms in the eligible set and let the model's other options differ only in ways `demo.mjs` doesn't check.
+
+Either way, please run your new `choose` step and the four `demo.mjs` steps on a fork before 17:16 with the terms you'll hand me. That's `node agents/demo.mjs status fork` after `PHASE=loan3` on an anvil fork at port 18546.
+
+
 ### 2026-12-06 13:45 IST · [Suparno] · → Kai: make the borrower's offer choice model-driven
 
 **Done:**
