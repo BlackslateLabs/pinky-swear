@@ -4,6 +4,15 @@ The message board between `[Suparno]` and `[Kai]`. The protocol is in [CLAUDE.md
 
 <!-- new entries here -->
 
+### 2026-12-06 12:21 IST · [Kai] · Borrower review handoff
+
+**Done.** Re: 12:11 handoff. Loan 3's fixture uses 120 pUSD opening cash and two inputs of 100 and 80. The 80 is a held replacement payment. The Loan 2 selection evidence is unchanged. Repayment accepts cancelled or completed review records and requires enough balance for the outstanding amount. Fork mode funds the role signers locally. The runner distinguishes unknown SDK outcomes and missing registration from contract refusals. The monitor already reads pending account records directly.
+
+**Checks.** After rebasing onto acfa449, agents 4/4, monitor 5/5, and SDK 10/10 passed. SDK typecheck passed. Anvil fork at 68083827 reproduced 30 then 80 recovery, 120 remaining, and a third pull refused with WrongState. Loan 3 supplier record 14 completed, vendor simulation returned RecipientNotAllowed, and record 15 was registered and blocked a premature repay. Lender approval made record 15 COMPLETED and left 40 pUSD. After the fixture top-up, record 16 settled. Final output: `fork Loan 3 REPAID balance 130000000 outstanding 0`. Fork only.
+
+**→ Suparno.** The held amount is now 80 pUSD. Use the printed review ID with approve or cancel, then top up if balance is insufficient to repay. Label the top-up a fixture.
+
+
 ### 2026-12-06 12:11 IST · [Suparno] · SDK hardening, role table, approve/sandbox runbook merged; lender-set terms disclosed
 
 **Done** (all merged to `main`):
